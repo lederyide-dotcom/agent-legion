@@ -38,6 +38,7 @@
 | D18 | `legion scout`：找有價值的 GitHub repo，不只看星數（David 選 A）。待確認：某類整類沒資料時（目前「動能」因 GitHub 不給 stargazers 清單而全部量不到），該類權重按比例分給其他類，而不是記 0 分 | ✅ 2026-11-18 David 選 A（分給其他類），維持現行實作（97b1093） | `02_data/verify_20261117.md` 第 5 節 |
 | D19 | 手機想法投遞頁加「找 repo」入口（David 選 A）：關鍵字＋語言 → 排程第一次同步跑 `legion scout`，前 10 名寫回同一頁，完整報告在文件庫 | ✅ 2026-11-18 已實作；每小時最多 2 個 | `02_data/verify_20261118.md` |
 | D20 | 成品整併（選項窗 A／A／A／A）：收件匣頁併入文件庫、文件庫由排程自動發布、Obsidian 儀表＋計畫合成總覽、刪 2 個停用排程 | ✅ 2026-11-18 已實作（A23） | `02_data/verify_20261118.md` 第 3 節 |
+| D21 | 截然不同的架構觀念（2026-12-02 選項窗 A）：先導入雙時間事實帳（只追加、記「何時得知」與「何時成立」，inbox／計畫圖改為投影），不換執行引擎；第一步只從 git 歷史重建 inbox 並逐版本比對 | ✅ 2026-12-02 第一步通過（A24）；寫入資料庫與日期滑桿待下一步 | `02_data/verify_20261202.md` |
 | D16 | 「頂尖作法提案」做成技能（選項：A 做） | ✅ 2026-11-15 David 已上傳到 claude.ai（帳號技能 frontier-proposal-tw）；本 session 的技能清單要新開 session 才會出現 | `03_docs/skills/frontier-proposal-tw/SKILL.md` |
 
 ## Claude Code 可自主做
@@ -67,6 +68,7 @@
 | A21 | 想法入口 `legion idea`＋需求釐清（規劃者先問、附預設答案、閒置採用預設；`legion clarify`） | ✅ 2026-11-17 | 13 項測試；評測 9/9；全套 331 passed；真實 Claude 提問品質未驗證 | `02_data/verify_20261117.md` 第 1 節；`03_docs/spec_clarify.md` |
 | A22 | 計畫動態圖（David 選 A）：本檔產生 `plan.svg`，README、Obsidian `AI/計畫.md`、手機文件庫共用；`legion docs --plan`／`legion brief` 重產，`docs --check` 擋過期（2026-11-18 後續：`AI/計畫.md` 已併入 `AI/總覽.md`、原檔改為轉址，見 A23） | ✅ 2026-11-18 | 瀏覽器 375px 與動畫時間窗實測；GitHub 與 Obsidian 實際播放待確認 | `02_data/verify_20261118.md` 第 2 節 |
 | A23 | 成品整併（D20）：收件匣頁停用、inbox 全表併入文件庫「總覽」；排程每小時有變更才發布文件庫（發布成功才記帳）；Obsidian 儀表＋計畫合成 `AI/總覽.md`；刪 2 個舊一次性排程 | ✅ 2026-11-18 | 375px 抽查 8 份文件無橫向捲動；CHANGED／漏發重發測試；排程實際發布待下一輪確認 | `02_data/verify_20261118.md` 第 3 節 |
+| A24 | 事實帳第一步（D21）：`python -m legion.facts` 從 inbox.md 的 git 歷史建出只追加事實（assert／revise／move／retract，記 commit 時間；成立時間一律標未知），`asof` 投影回表格 | ✅ 2026-12-02 | 29 個版本逐版還原 29/29、3 個日期抽查相同；6 項測試 | `02_data/verify_20261202.md`、`02_data/facts_spike_20261202.json` |
 
 ## inbox_hold 分流建議（給 D7）
 

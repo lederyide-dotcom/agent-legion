@@ -143,3 +143,10 @@
 - 資料流程：`03_docs/inbox.md` →（`legion inbox --out <scratchpad>/inbox.json`）→ 與 `03_docs/inbox_page.html` 一起發布
 - **改了 inbox.md 就要重產並重新發布**：把 `03_docs/inbox_page.html` 複製成 scratchpad 的 `legion-inbox.html`，Artifact 工具帶 `url` 為上面的連結、`files: {"inbox.json": <路徑>}`。新 session 必須先 Artifact read 該連結才能更新
 - 一定要用 `--out` 產 JSON；PowerShell 5.1 的 `>` 會轉成 UTF-16，頁面讀不到
+
+## 2026-12-02：雙時間事實帳第一步（D21／A24）
+- David 在選項窗選 A：不換執行引擎（runner 已是 DB 狀態機），改導入「只追加、記何時得知與何時成立」的事實帳；inbox／計畫圖之後改為投影
+- 第一步只讀 git：`.venv\Scripts\python.exe -m legion.facts 02_data\facts_spike_20261202.json`，29 個版本逐版還原 29/29、165 筆事實、時間另用 `git show -s` 核對
+- 第一欄重複、空白或以 § 開頭一律報錯（不自行編 key）；早期無節標題的 4 版補「（未分節）」
+- 下一步（未做）：facts 表進 Postgres＋trigger 擋 UPDATE／DELETE、回填 task_events、文件庫日期滑桿、決策事實加「當時預期」欄
+- 證據：`02_data/verify_20261202.md`

@@ -626,3 +626,8 @@ date,commit,metric,value,command
 2026-11-18T21:00:00+08:00,8a0300d（未提交工作目錄）,plan.svg.mobile_scale_375,0.748,瀏覽器 375px 文件庫頁 img.clientWidth/naturalWidth
 2026-11-18T21:00:00+08:00,8a0300d（未提交工作目錄）,tests.passed,404,pytest -q (PowerShell)
 2026-11-18T22:30:00+08:00,4bae182（未提交工作目錄）,tests.passed,406,pytest -q (PowerShell)
+2026-12-02T12:00:00+08:00,2139199（未提交工作目錄）,facts.inbox_roundtrip_equal,29/29,python -m legion.facts 02_data/facts_spike_20261202.json
+2026-12-02T12:00:00+08:00,2139199（未提交工作目錄）,facts.count,165,python -m legion.facts 02_data/facts_spike_20261202.json
+2026-12-02T12:00:00+08:00,2139199（未提交工作目錄）,tests.facts.passed,6,pytest tests/test_facts.py -q
+2026-12-02T15:00:00+08:00,2139199（未提交工作目錄）,tests.passed,417,pytest -q -rf (PowerShell)
+2026-12-02T14:30:00+08:00,2139199（未提交工作目錄）,tests.facts.passed,11,pytest tests/test_facts.py -q

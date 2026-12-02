@@ -417,6 +417,7 @@ src/legion/      runner.py（狀態機）、agents.py（Claude CLI／Mock、角�
                  brief.py（晨報）、cleanup.py（清理已併入分支）、inbox.py（收件匣轉 JSON）、
                  diagrams.py（流程圖與儀表的單一來源）、motion.py（動態 SVG）、plan_motion.py（inbox 轉計畫動態圖）、mobile.py（vault 轉手機文件庫 JSON）、bench.py（評測基準）、
                  intake.py（想法入口與 subdir 檢查）、dispatch.py（派工報表）、phone.py（手機想法同步）、scout.py（找 repo）、
+                 facts.py（雙時間事實帳試驗：inbox 的 git 歷史轉只追加事實，`python -m legion.facts` 逐版還原比對）、
                  demo.py、config.py、cli.py
 tests/           pytest 驗收（需 DB）
 scripts/         start.bat、compose_name.ps1、wait_db.ps1、register_schedule.ps1、verify_artifacts.py、smoke_claude.ps1、

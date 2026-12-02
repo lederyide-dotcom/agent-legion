@@ -1,0 +1,38 @@
+{
+  "source": "03_docs/inbox.md",
+  "commits": 29,
+  "commit_times_monotonic": true,
+  "parse_failures": [],
+  "facts": 165,
+  "by_kind": {
+    "section": 7,
+    "assert": 68,
+    "revise": 52,
+    "move": 21,
+    "retract": 17
+  },
+  "recorded_at_matches_git": true,
+  "valid_known": 0,
+  "keys_revised": 39,
+  "revise_stats": {
+    "restructure": 18,
+    "任務:overwrite": 15,
+    "依據／完成條件:overwrite": 14,
+    "狀態:overwrite": 10,
+    "證據:append": 7,
+    "證據:overwrite": 6,
+    "執行結果:overwrite": 6,
+    "建議:overwrite": 5,
+    "負責人:overwrite": 2,
+    "完成條件:overwrite": 2,
+    "理由:overwrite": 2,
+    "決定什麼:overwrite": 2,
+    "決定什麼:append": 2,
+    "決定:overwrite": 2,
+    "依據:overwrite": 1,
+    "決定:append": 1
+  },
+  "roundtrip_checked": 29,
+  "roundtrip_equal": 29,
+  "roundtrip_mismatch": []
+}
