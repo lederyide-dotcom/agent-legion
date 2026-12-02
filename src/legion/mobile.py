@@ -12,6 +12,8 @@ from pathlib import Path
 
 from pydantic import BaseModel
 
+from . import facts as facts_module
+from .facts import Timeline, build_facts, load_versions_sync, timeline
 from .vault import parse_md
 
 # (資料夾或檔案 glob, 分類) ── 順序就是頁面上的分類順序
@@ -83,6 +85,7 @@ class VaultData(BaseModel):
     categories: list[str]
     warnings: list[str]
     docs: list[VaultDoc]
+    timeline: Timeline | None = None  # 收件匣時光回放（雙時間事實帳）；repo 不是 git 時為 None
 
 
 def redact(text: str) -> tuple[str, int]:
@@ -167,8 +170,32 @@ def export_vault(vault: Path, repo_root: Path | None = None) -> VaultData:
         if page.is_file():
             parts["page"] = page.read_bytes()
         parts["code"] = Path(__file__).read_bytes().replace(b"\r\n", b"\n")
+    tl: Timeline | None = None
+    if repo_root is not None and (repo_root / ".git").exists():
+        try:
+            versions = load_versions_sync(repo_root)
+            facts, failures = build_facts(versions)
+        except (RuntimeError, OSError, ValueError) as e:  # ValueError 含非 UTF-8 內容的 UnicodeDecodeError
+            warnings.append(f"時光回放：讀不到 git 主線歷史（{type(e).__name__}），未匯出")
+        else:
+            masked = 0
+
+            def mask(s: str) -> str:
+                nonlocal masked
+                out, n = redact(s)
+                masked += n
+                return out
+
+            tl = timeline(versions, facts, mask, failures)
+            if failures:
+                warnings.append(f"時光回放：{len(failures)} 個版本解析失敗，已略過（{failures[0].commit[:7]}：{failures[0].error}）")
+            if masked:
+                warnings.append(f"時光回放：遮蔽了 {masked} 處疑似機密")
+            parts["facts"] = tl.model_dump_json().encode("utf-8")
+            parts["facts_code"] = Path(facts_module.__file__).read_bytes().replace(b"\r\n", b"\n")
     digest = hashlib.sha256()
     for key in sorted(parts):
         digest.update(key.encode("utf-8") + b"\0" + parts[key] + b"\0")
     return VaultData(generated_at=datetime.now(timezone.utc).isoformat(timespec="seconds"),
-                     sha256=digest.hexdigest()[:12], categories=list(CATEGORIES), warnings=warnings, docs=docs)
+                     sha256=digest.hexdigest()[:12], categories=list(CATEGORIES), warnings=warnings, docs=docs,
+                     timeline=tl)

@@ -631,3 +631,8 @@ date,commit,metric,value,command
 2026-12-02T12:00:00+08:00,2139199（未提交工作目錄）,tests.facts.passed,6,pytest tests/test_facts.py -q
 2026-12-02T15:00:00+08:00,2139199（未提交工作目錄）,tests.passed,417,pytest -q -rf (PowerShell)
 2026-12-02T14:30:00+08:00,2139199（未提交工作目錄）,tests.facts.passed,11,pytest tests/test_facts.py -q
+2026-12-02T21:00:00+08:00,73a2c0f（未提交工作目錄）,facts.inbox_roundtrip_equal,30/30,legion facts --out 02_data/facts_report_20261202.json
+2026-12-02T21:00:00+08:00,73a2c0f（未提交工作目錄）,facts.timeline_page_bad_cells,0,scripts/verify_timeline_page.js（375x812）
+2026-12-02T21:00:00+08:00,73a2c0f（未提交工作目錄）,facts.init_race_errors_with_lock,0/60,scratchpad race_nolock.py（無鎖 50/60）
+2026-12-02T21:00:00+08:00,73a2c0f（未提交工作目錄）,tests.facts.passed,25,pytest tests/test_facts.py -q
+2026-12-02T22:00:00+08:00,73a2c0f（未提交工作目錄）,tests.facts.passed,28,pytest tests/test_facts.py -q

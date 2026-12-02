@@ -92,6 +92,33 @@ CREATE TABLE IF NOT EXISTS evidence (
     PRIMARY KEY (task_id, id),
     UNIQUE (task_id, step, label)
 );
+-- 雙時間事實帳（D21）：只追加。recorded_at＝來源記下的時間（git commit）、valid_from＝事情成立的時間（不知道就 NULL）、
+-- ingested_at＝寫進這張表的時間。UPDATE／DELETE／TRUNCATE 一律由 trigger 擋下（DROP SCHEMA 仍可整個重建）
+CREATE TABLE IF NOT EXISTS facts (
+    source TEXT NOT NULL,
+    seq INT NOT NULL,
+    kind TEXT NOT NULL CHECK (kind IN ('assert','revise','move','retract','section')),
+    key TEXT NOT NULL,
+    body JSONB,
+    recorded_at TIMESTAMPTZ NOT NULL,
+    source_ref TEXT NOT NULL,
+    valid_from TIMESTAMPTZ,
+    valid_known BOOLEAN NOT NULL DEFAULT false,
+    supersedes INT,
+    ingested_at TIMESTAMPTZ NOT NULL DEFAULT clock_timestamp(),
+    PRIMARY KEY (source, seq),
+    FOREIGN KEY (source, supersedes) REFERENCES facts(source, seq),
+    CHECK (supersedes IS NULL OR supersedes < seq),
+    CHECK (valid_known = (valid_from IS NOT NULL))
+);
+CREATE OR REPLACE FUNCTION facts_append_only() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+    RAISE EXCEPTION 'facts 只追加：不允許 %（更正請追加新事實）', TG_OP;
+END $$;
+CREATE OR REPLACE TRIGGER facts_no_update_delete BEFORE UPDATE OR DELETE ON facts
+    FOR EACH ROW EXECUTE FUNCTION facts_append_only();
+CREATE OR REPLACE TRIGGER facts_no_truncate BEFORE TRUNCATE ON facts
+    FOR EACH STATEMENT EXECUTE FUNCTION facts_append_only();
 """
 
 _TASK_JSON_FIELDS = {"risk_reasons", "accept_cmds", "plan", "meta"}
@@ -114,7 +141,13 @@ class Store:
         if not _SCHEMA_RE.match(schema):
             raise ValueError(f"非法 schema 名稱：{schema}")
         conn = await psycopg.AsyncConnection.connect(dsn, autocommit=True, row_factory=dict_row)
-        await conn.execute(f'CREATE SCHEMA IF NOT EXISTS "{schema}"')
+        try:
+            await conn.execute(f'CREATE SCHEMA IF NOT EXISTS "{schema}"')
+        except (psycopg.errors.UniqueViolation, psycopg.errors.DuplicateSchema):
+            pass  # 多條連線同時建同一個新 schema：IF NOT EXISTS 仍可能撞上，別人建好了就好
+        except BaseException:
+            await conn.close()
+            raise
         await conn.execute(f'SET search_path TO "{schema}"')
         return cls(conn, schema)
 
@@ -122,7 +155,11 @@ class Store:
         await self.conn.close()
 
     async def init_schema(self) -> None:
-        await self.conn.execute(DDL)
+        # DDL 內的 CREATE OR REPLACE FUNCTION／TRIGGER 每次都改寫系統目錄，多條連線同時 init 會撞上
+        # 「tuple concurrently updated」：用交易層級的 advisory lock 讓同一 schema 的 init 依序執行
+        async with self.conn.transaction():
+            await self.conn.execute("SELECT pg_advisory_xact_lock(%s)", (self.init_lock_key,))
+            await self.conn.execute(DDL)
 
     async def drop_schema(self) -> None:
         await self.conn.execute(f'DROP SCHEMA IF EXISTS "{self.schema}" CASCADE')
@@ -132,6 +169,11 @@ class Store:
     def lock_key(self) -> int:
         """每個 schema 一把鎖：正式、demo、測試互不干擾。"""
         return LOCK_KEY * 1000 + zlib.crc32(self.schema.encode("utf-8")) % 1000
+
+    @property
+    def init_lock_key(self) -> int:
+        """init_schema 專用（和 tick 的鎖分開，tick 進行中也能 init）。"""
+        return (LOCK_KEY + 1) * 1000 + zlib.crc32(self.schema.encode("utf-8")) % 1000
 
     async def try_lock(self) -> bool:
         cur = await self.conn.execute("SELECT pg_try_advisory_lock(%s) AS ok", (self.lock_key,))

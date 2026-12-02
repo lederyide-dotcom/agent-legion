@@ -69,6 +69,7 @@
 | A22 | 計畫動態圖（David 選 A）：本檔產生 `plan.svg`，README、Obsidian `AI/計畫.md`、手機文件庫共用；`legion docs --plan`／`legion brief` 重產，`docs --check` 擋過期（2026-11-18 後續：`AI/計畫.md` 已併入 `AI/總覽.md`、原檔改為轉址，見 A23） | ✅ 2026-11-18 | 瀏覽器 375px 與動畫時間窗實測；GitHub 與 Obsidian 實際播放待確認 | `02_data/verify_20261118.md` 第 2 節 |
 | A23 | 成品整併（D20）：收件匣頁停用、inbox 全表併入文件庫「總覽」；排程每小時有變更才發布文件庫（發布成功才記帳）；Obsidian 儀表＋計畫合成 `AI/總覽.md`；刪 2 個舊一次性排程 | ✅ 2026-11-18 | 375px 抽查 8 份文件無橫向捲動；CHANGED／漏發重發測試；排程實際發布待下一輪確認 | `02_data/verify_20261118.md` 第 3 節 |
 | A24 | 事實帳第一步（D21）：`python -m legion.facts` 從 inbox.md 的 git 歷史建出只追加事實（assert／revise／move／retract，記 commit 時間；成立時間一律標未知），`asof` 投影回表格 | ✅ 2026-12-02 | 29 個版本逐版還原 29/29、3 個日期抽查相同；6 項測試 | `02_data/verify_20261202.md`、`02_data/facts_spike_20261202.json` |
+| A25 | 事實帳第二步（D21，David「做第二步」）：`facts` 表只追加（trigger 擋改刪）、`legion facts --sync`、晨報每天追加；只讀 main；文件庫「時光回放」滑桿 | ✅ 2026-12-02 | 頁面 30 版逐格比對 0 不符、375px 無橫向捲動；並行 init 加鎖後 0/60；artifact 內 replaceState 未驗證 | `02_data/verify_20261202.md` 第 8 節 |
 
 ## inbox_hold 分流建議（給 D7）
 

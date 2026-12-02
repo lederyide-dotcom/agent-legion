@@ -183,6 +183,14 @@ def build_parser() -> argparse.ArgumentParser:
     ps.add_argument("--out", dest="out_dir", required=True, help="輸出資料夾：manifest.json 與要寫回的資料檔")
     ps.add_argument("--repos", help="目標專案白名單 key=路徑;key=路徑（覆寫 LEGION_PHONE_REPOS）")
     ps.add_argument("--no-scout", action="store_true", help="這次不跑找 repo（排程的第二次同步用，讓每小時最多 2 個）")
+    fa = sub.add_parser("facts", help="雙時間事實帳：從 03_docs/inbox.md 的 git 歷史推導只追加事實，逐版還原比對（不花額度）")
+    fa.add_argument("--sync", action="store_true",
+                    help="把新事實追加進 DB 的 facts 表（既有事實和推導不同就停下、不改），再用 DB 那份逐版還原比對")
+    fa.add_argument("--out", help="報告 JSON 另存到這個檔案（UTF-8、無 BOM）")
+    fa.add_argument("--ref", default="main", help="從哪個 git ref 推導（預設 main；分支上的 commit 會被改寫，不要寫進帳）")
+    fa.add_argument("--source",
+                    help="DB 裡這份帳的名稱（預設 inbox）。推導和既有事實不同時，確認原因後用新名稱另開一份，舊的原樣保留；"
+                         "--ref 不是 main 時 --sync 一定要指定（不讓分支的 commit 寫進正式帳）")
     dc = sub.add_parser("docs", help="從 diagrams.py 同步 README 的流程圖與儀表說明，並從 inbox.md 重產計畫動態圖（不花額度）")
     dc.add_argument("--check", action="store_true", help="只檢查，README 或計畫動態圖過期時回傳 1")
     dc.add_argument("--plan", action="store_true",
@@ -223,11 +231,43 @@ def main(argv: list[str] | None = None) -> int:
             out = {k: b[k] for k in ("headline", "file", "waiting", "recent_halts", "pending_merge",
                                      "cost_yesterday", "cost_today")}
             # 附屬圖沒更新時要看得到（晨報本身照常產生）
-            out.update({k: b[k] for k in ("dashboard_error", "plan_error") if k in b})
+            out.update({k: b[k] for k in ("dashboard_error", "plan_error", "facts_sync", "facts_error") if k in b})
             return out
 
         print(json.dumps(asyncio.run(_with_store(s, make)), ensure_ascii=False, indent=2))
         return 0
+
+    if args.cmd == "facts":
+        import re as _re
+        from pathlib import Path
+
+        import psycopg
+
+        from .facts import FactsDiverged, report, sync_and_verify
+
+        if args.sync and args.ref != "main" and args.source is None:
+            print("--ref 不是 main 時，--sync 要另外指定 --source（分支上的 commit 會被改寫，不能寫進正式帳 inbox）",
+                  file=sys.stderr)
+            return 2
+        source = args.source or "inbox"
+        if not _re.fullmatch(r"[a-z][a-z0-9_-]{0,39}", source):
+            print(f"--source 只能用小寫英數、底線、連字號（40 字內）：{source}", file=sys.stderr)
+            return 2
+
+        async def do_sync(st: Store) -> dict[str, Any]:
+            return await sync_and_verify(st, ref=args.ref, source=source)
+
+        try:
+            rep = asyncio.run(_with_store(s, do_sync)) if args.sync else asyncio.run(report(ref=args.ref))
+        except (FactsDiverged, RuntimeError, ValueError, OSError, psycopg.Error) as e:
+            print(f"事實帳失敗（{type(e).__name__}）：{e}", file=sys.stderr)
+            return 1
+        text = json.dumps(rep, ensure_ascii=False, indent=2, default=str)
+        print(text)
+        if args.out:
+            Path(args.out).parent.mkdir(parents=True, exist_ok=True)
+            Path(args.out).write_bytes((text + "\n").encode("utf-8"))
+        return 0 if rep["ok"] else 1
 
     if args.cmd == "vault-json":
         import json as _json

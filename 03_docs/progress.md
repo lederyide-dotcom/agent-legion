@@ -150,3 +150,11 @@
 - 第一欄重複、空白或以 § 開頭一律報錯（不自行編 key）；早期無節標題的 4 版補「（未分節）」
 - 下一步（未做）：facts 表進 Postgres＋trigger 擋 UPDATE／DELETE、回填 task_events、文件庫日期滑桿、決策事實加「當時預期」欄
 - 證據：`02_data/verify_20261202.md`
+
+## 2026-12-02 晚：事實帳第二步（DB＋時光回放）
+- DB：`facts` 表（只追加，trigger 擋 UPDATE／DELETE／TRUNCATE）；`legion facts --sync` 追加並用 DB 那份逐版還原；`legion brief` 每天追加，停住時寫在晨報
+- 只讀 main（`--ref`）；分歧時不改舊帳，用 `--source <新名稱>` 另開
+- `init_schema` 加 advisory lock（新 trigger 曾讓並行 init 撞上）
+- 文件庫：vault.json 帶 `timeline`，頁面「時光回放」卡片 → `#asof-<n>`；驗證素材 `scripts/verify_timeline_page.py`＋`.js`
+- 證據：`02_data/verify_20261202.md` 第 8 節
+- 未做：決策事實的「當時預期」欄、task_events 回填；artifact 內 replaceState 未實測

@@ -9,6 +9,8 @@ from datetime import date, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
+import psycopg
+
 from . import ATTRIBUTION, ledger
 from .cleanup import plan as cleanup_plan
 from .config import Settings
@@ -96,6 +98,8 @@ def headline(b: dict[str, Any]) -> str:
         parts.append(f"{len(b['pending_merge'])} 個分支待 merge")
     if b.get("cleanable"):
         parts.append(f"{len(b['cleanable'])} 項可清理")
+    if b.get("facts_error"):
+        parts.append("事實帳同步停住")
     todo = "；".join(parts) if parts else "無待辦"
     text = f"legion 晨報：{todo}；昨日花費 ${b['cost_yesterday']:.2f}"
     return text[:180]
@@ -115,6 +119,11 @@ def render(b: dict[str, Any]) -> str:
     lines += ["## 戰役", *([f"- {m['name']}：{m['tasks']} 個任務、${m['spent']:.2f}／${float(m['budget']):.2f}，"
                           f"最後 {m['last']}（{m['state']}{'，' + m['outcome'] if m['outcome'] else ''}）"
                           for m in b["missions"]] or ["- （無）"]), ""]
+    if b.get("facts_error"):
+        lines += ["## 事實帳同步停住（既有事實不會被改；確認原因後處理）", f"- {b['facts_error']}", ""]
+    elif b.get("facts_sync"):
+        fs = b["facts_sync"]
+        lines += ["## 事實帳", f"- inbox 主線新增 {fs['inserted']} 筆事實，共 {fs['total']} 筆（只追加）", ""]
     lines += ["## 花費", f"- 昨日 ${b['cost_yesterday']:.4f}　今日至今 ${b['cost_today']:.4f}　每日上限 ${b['daily_budget']:.2f}",
               "", f"_產生時間 {datetime.now().astimezone().isoformat(timespec='seconds')}；資料來源：DB、花費帳本、git_",
               "", f"_由 {ATTRIBUTION} 產生_"]
@@ -123,6 +132,20 @@ def render(b: dict[str, Any]) -> str:
 
 async def build(settings: Settings, store: Store, today: date | None = None) -> tuple[dict[str, Any], Path]:
     b = collect(settings, await store.list_tasks(), today)
+    from .facts import (  # 事實帳追加主線的新 commit（附屬功能，失敗不影響晨報，但寫進晨報讓人看到）
+        FactsDiverged,
+        build_facts,
+        load_versions,
+        sync_facts,
+    )
+
+    try:
+        facts, failures = build_facts(await load_versions())
+        if failures:
+            raise ValueError(f"{len(failures)} 個版本解析失敗：{failures[0].error}")
+        b["facts_sync"] = (await sync_facts(store, facts)).model_dump()
+    except (FactsDiverged, RuntimeError, ValueError, OSError, psycopg.Error) as e:
+        b["facts_error"] = f"{type(e).__name__}：{e}"
     path = settings.ai_dir / "reports" / f"brief-{b['date']}.md"
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(render(b), encoding="utf-8", newline="\n")

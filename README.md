@@ -244,10 +244,11 @@ mission:
 
 | 入口 | 內容 | 產生方式 |
 |---|---|---|
-| 每日晨報 `vault/AI/reports/brief-<日期>.md` | 等你處理的任務、停下的任務、待 merge 分支、可清理的分支、戰役進度、花費 | `legion brief`（不花額度；可排程每天跑；同時更新 Obsidian `AI/總覽.md` 的 KPI 卡與計畫圖） |
+| 每日晨報 `vault/AI/reports/brief-<日期>.md` | 等你處理的任務、停下的任務、待 merge 分支、可清理的分支、戰役進度、事實帳（新增幾筆，或「事實帳同步停住」與原因）、花費 | `legion brief`（不花額度；可排程每天跑；同時更新 Obsidian `AI/總覽.md` 的 KPI 卡與計畫圖） |
 | ~~收件匣互動頁~~（2026-11-18 停用，併入文件庫的「總覽」） | 頁首標示已停用，資料停在最後一次發布 | 不再更新；`legion inbox` 指令保留 |
 | 想法投遞互動頁 | 手機打一句話丟想法、選目標專案；規劃者的提問在同一頁點選回答；看每則想法的任務編號與狀態；找 repo（關鍵字＋語言 → 前 10 名） | `03_docs/phone_idea_page.html` 發布成 claude.ai artifact（只有擁有者能讀寫）；由排程任務 `legion-phone-bridge` 每小時同步（見「在手機丟想法」） |
-| 文件庫互動頁 | 總覽（計畫動態圖＋KPI 卡、`03_docs/inbox.md` 全表）、待你決定、報告、找 repo 報告（`legion scout`）、開發紀錄、戰役、交接、教訓、流程圖；手機可分類、搜尋、閱讀（Obsidian 只在桌機用時的手機入口；計畫、流程、儀表三張動態圖會顯示，其他圖片請在桌機看） | `legion vault-json --out <資料夾>/vault.json`（匯出前遮蔽疑似機密並列出警告；三張動態圖複製到同資料夾的 `img/`，發布時一起上傳），和 `03_docs/vault_page.html` 一起發布成 claude.ai artifact；vault 仍是正本。排程 `legion-phone-bridge` 每小時以 `--refresh-plan` 重產，內容有變（`CHANGED: yes`，含頁面與匯出程式）才重新發布 |
+| 文件庫互動頁 | 總覽（計畫動態圖＋KPI 卡、`03_docs/inbox.md` 全表）、待你決定、報告、找 repo 報告（`legion scout`）、開發紀錄、戰役、交接、教訓、流程圖；手機可分類、搜尋、閱讀（Obsidian 只在桌機用時的手機入口；計畫、流程、儀表三張動態圖會顯示，其他圖片請在桌機看） | `legion vault-json --out <資料夾>/vault.json`（匯出前遮蔽疑似機密並列出警告；三張動態圖複製到同資料夾的 `img/`，發布時一起上傳），和 `03_docs/vault_page.html` 一起發布成 claude.ai artifact；vault 仍是正本。排程 `legion-phone-bridge` 每小時以 `--refresh-plan` 重產，內容有變（`CHANGED: yes`，含頁面、匯出程式、inbox 主線的新 commit 與事實帳程式）才重新發布 |
+| 收件匣時光回放（文件庫內） | 拖滑桿回到 inbox 在 main 上的任一個 commit，只用當時已記下的事實重建表格；標出那一版新增／改寫／換表／搬移／移除，改寫的列可展開「改寫前」看當時原句（「換表」是整列搬到欄位不同的表，不是改原句）；解析失敗的版本標明無法還原 | 文件庫的「時光回放」卡片；資料由 `legion vault-json` 從 `03_docs/inbox.md` 的 main 歷史推導（`src/legion/facts.py`）。時間是寫進 repo 的時間；事情何時成立標為未知。列以第一欄認身分、節以順序認身分（前面插入新節時，後面的列會顯示為搬移） |
 | 計畫動態圖（下圖） | inbox 的等你決定、進行中／待做、完成數與最近完成時間軸 | 從 `03_docs/inbox.md` 產生（`src/legion/plan_motion.py`）：`legion docs --plan`（只改 inbox 時）、`legion docs` 或每天的 `legion brief`；GitHub（本 README）、Obsidian `AI/總覽.md`、手機文件庫是同一張 |
 
 <!-- legion:plan:start -->
@@ -301,9 +302,10 @@ allowed_paths:         # 選填：只能改這些路徑（相對 repo 根目錄�
 | 推進一輪（每輪每個任務走一步） | `legion tick --backend claude`（模型依角色分配，見上方「模型分配」） |
 | 持續推進到沒事可做 | `legion run --backend claude`（可加 `--task-budget`、`--daily-budget`、`--max-ticks`） |
 | 看各角色用哪個模型（`--usage` 加看派工成效；不花額度） | `legion models [--usage] [--all]` |
-| 每日晨報（等你處理的事、停下的任務、待 merge 分支、戰役、花費；不花額度） | `legion brief`，寫到 `vault/AI/reports/brief-<日期>.md`，並更新 `vault/AI/img/dashboard.svg` 與 `plan.svg`（沒更新時輸出會帶 `dashboard_error`／`plan_error`） |
+| 每日晨報（等你處理的事、停下的任務、待 merge 分支、戰役、花費；不花額度） | `legion brief`，寫到 `vault/AI/reports/brief-<日期>.md`，並更新 `vault/AI/img/dashboard.svg` 與 `plan.svg`（沒更新時輸出會帶 `dashboard_error`／`plan_error`）；同時把 inbox 新 commit 的事實追加進 DB（`facts_sync`，失敗時帶 `facts_error`） |
+| 雙時間事實帳（不花額度）：從 `03_docs/inbox.md` 在 main 上的 git 歷史推導只追加事實（`--ref` 可換；分支上的 commit 會被改寫，不要寫進帳）（每筆記「何時記下」＝commit 時間；「何時成立」不知道就標未知），逐版還原比對；`ok` 為 false 時回傳 1 | `legion facts`（只讀 git）；`legion facts --sync` 追加進 DB 的 `facts` 表（UPDATE／DELETE／TRUNCATE 由 trigger 擋下；既有事實和推導不同時停下、不改，確認原因後用 `--source <新名稱>` 另開一份，舊的原樣保留；`--ref` 不是 main 時 `--sync` 必須指定 `--source`；同一份帳的並行 sync 以 advisory lock 依序執行），再用 DB 那份逐版還原；`--out <檔案>` 另存報告；每天的 `legion brief` 也會追加，停住時寫在晨報裡 |
 | `03_docs/inbox.md` 的表格轉 JSON（格式不一致會報錯；不花額度；舊收件匣頁用，該頁已停用） | `legion inbox --out <資料夾>/inbox.json` |
-| 手機文件庫的資料（vault 的報告、紀錄、待決事項與 inbox 全表轉 JSON；遮蔽疑似機密；不花額度） | `legion vault-json --out <資料夾>/vault.json`（同時把動態圖複製到 `<資料夾>/img/`；印出 `CHANGED: yes／no`，與同資料夾 `published.sha` 記的上次已發布版比；`--refresh-plan` 先重產 vault 的計畫圖；發布成功後 `--mark-published`），再和 `03_docs/vault_page.html`、`img/*.svg` 一起發布成 artifact |
+| 手機文件庫的資料（vault 的報告、紀錄、待決事項與 inbox 全表轉 JSON；遮蔽疑似機密；不花額度） | `legion vault-json --out <資料夾>/vault.json`（同時把動態圖複製到 `<資料夾>/img/`；JSON 內含時光回放的 `timeline`；印出 `CHANGED: yes／no`，與同資料夾 `published.sha` 記的上次已發布版比；`--refresh-plan` 先重產 vault 的計畫圖；發布成功後 `--mark-published`），再和 `03_docs/vault_page.html`、`img/*.svg` 一起發布成 artifact |
 | 評測基準（9 道固定題目驗證閉環控制邏輯，mock、不花額度；有不符預期就回傳 1） | `legion bench` |
 | 同步 README 的流程圖與儀表說明，並重新產生動態 SVG（`03_docs/img/` 與 `vault/AI/img/`；流程圖需要瀏覽器與 mmdc，請在 PowerShell 執行；儀表需要 DB） | `legion docs`；只改了 `03_docs/inbox.md` 時用 `legion docs --plan`（只重產計畫動態圖，不需瀏覽器與 DB）；`legion docs --check` 只檢查 README 與計畫動態圖是否最新 |
 | 找有價值的 GitHub repo（不只看星數：活躍度、維護、人員、採用、動能、成熟度六類打分，每個分數附原始數字；用本機已登入的 `gh`，不用 AI、不花額度；一次約 300 次 API、1 分鐘內） | `legion scout "關鍵字" [--lang python] [--license mit] [--top 10] [--weights activity=0.3]`，報告寫到 `vault/AI/scout/`，數據寫到 `02_data/scout/` |
@@ -417,11 +419,12 @@ src/legion/      runner.py（狀態機）、agents.py（Claude CLI／Mock、角�
                  brief.py（晨報）、cleanup.py（清理已併入分支）、inbox.py（收件匣轉 JSON）、
                  diagrams.py（流程圖與儀表的單一來源）、motion.py（動態 SVG）、plan_motion.py（inbox 轉計畫動態圖）、mobile.py（vault 轉手機文件庫 JSON）、bench.py（評測基準）、
                  intake.py（想法入口與 subdir 檢查）、dispatch.py（派工報表）、phone.py（手機想法同步）、scout.py（找 repo）、
-                 facts.py（雙時間事實帳試驗：inbox 的 git 歷史轉只追加事實，`python -m legion.facts` 逐版還原比對）、
+                 facts.py（雙時間事實帳：inbox 的 git 歷史轉只追加事實、寫進 DB、給文件庫時光回放）、
                  demo.py、config.py、cli.py
 tests/           pytest 驗收（需 DB）
 scripts/         start.bat、compose_name.ps1、wait_db.ps1、register_schedule.ps1、verify_artifacts.py、smoke_claude.ps1、
-                 check_text_files.py（改檔檢查：換行與語法）、session_usage.py（對話各模型 token 統計）
+                 check_text_files.py（改檔檢查：換行與語法）、session_usage.py（對話各模型 token 統計）、
+                 verify_timeline_page.py＋.js（時光回放頁在瀏覽器逐版比對）
 .githooks/       pre-commit（提交前檢查）
 .claude/         settings.json（專案層級 Claude Code hook：改檔當下檢查）
 .gitattributes、.git-blame-ignore-revs   換行規則（LF）、blame 略過只改格式的 commit

@@ -17,15 +17,20 @@ import json
 import re
 import subprocess
 import sys
+import zlib
 from collections import Counter
 from datetime import datetime
 from pathlib import Path
-from typing import Literal
+from typing import TYPE_CHECKING, Callable, Literal
 
+from psycopg.types.json import Jsonb
 from pydantic import BaseModel, ConfigDict
 
 from .config import PROJECT_ROOT
 from .inbox import parse_inbox
+
+if TYPE_CHECKING:
+    from .db import Store
 
 INBOX_REL = "03_docs/inbox.md"
 UNSECTIONED = "（未分節）"
@@ -203,48 +208,208 @@ def verify_roundtrip(versions: list[Version], facts: list[Fact], failures: list[
     return results
 
 
+class ReviseInfo(BaseModel):
+    """一筆 revise 的前後對照：retable＝換到欄位不同的表（表格結構改了，不是改原句）。"""
+    model_config = ConfigDict(frozen=True)
+    old: RowBody
+    old_headers: tuple[str, ...]
+    new_headers: tuple[str, ...]
+
+    @property
+    def retable(self) -> bool:
+        return self.old_headers != self.new_headers
+
+
+def revise_info(facts: list[Fact]) -> dict[int, ReviseInfo]:
+    """每筆 revise（seq → 對照）。舊表頭取「舊表在上一版結束時」的表頭，新表頭取這一版的：
+    - 不能直接查目前的 headers[§舊表序號]：同一版裡節的事實先記，會拿到這一版已更新的表頭（第一步因此把換表多算成 18）
+    - 不能用「這一列上一筆寫下時」的表頭：某版只改欄名、列內容沒變時那一列沒有新事實，會停在更舊的表頭，
+      之後真的改原句會被誤判成換表（第二步複查發現）"""
+    headers: dict[str, tuple[str, ...]] = {}
+    at_prev_end: dict[str, tuple[str, ...]] = {}  # 上一版結束時的表頭
+    rows: dict[str, RowBody] = {}
+    current_ref: str | None = None
+    out: dict[int, ReviseInfo] = {}
+    for f in facts:
+        if f.source_ref != current_ref:
+            at_prev_end, current_ref = dict(headers), f.source_ref
+        if isinstance(f.body, SectionBody):
+            headers[f.key] = f.body.headers
+        elif isinstance(f.body, RowBody):
+            if f.kind == "revise" and f.key in rows:
+                old = rows[f.key]
+                out[f.seq] = ReviseInfo(old=old, old_headers=at_prev_end.get(f"§{old.table}", ()),
+                                        new_headers=headers.get(f"§{f.body.table}", ()))
+            rows[f.key] = f.body
+    return out
+
+
 def revise_stats(facts: list[Fact]) -> dict[str, int]:
     """revise 事實改到哪一欄（依欄名對照前一筆）。分類：
     append＝新文字以舊文字開頭；overwrite＝其他；restructure＝該列換到欄位不同的表（不是改原句）。"""
-    headers: dict[str, tuple[str, ...]] = {}
-    prev: dict[str, Fact] = {}
+    info = revise_info(facts)
     out: Counter[str] = Counter()
     for f in facts:
-        if isinstance(f.body, SectionBody):
-            headers[f.key] = f.body.headers
+        r = info.get(f.seq)
+        if r is None or not isinstance(f.body, RowBody):
             continue
-        if f.kind == "revise" and isinstance(f.body, RowBody):
-            old = prev[f.key].body
-            assert isinstance(old, RowBody)
-            new_h, old_h = headers[f"§{f.body.table}"], headers[f"§{old.table}"]
-            if new_h != old_h:
-                out["restructure"] += 1
-            else:
-                for h, a, b in zip(new_h, old.cells, f.body.cells, strict=True):
-                    if a != b:
-                        out[f"{h}:{'append' if b.startswith(a) else 'overwrite'}"] += 1
-        if f.kind != "retract":
-            prev[f.key] = f
+        if r.retable:
+            out["restructure"] += 1
+            continue
+        for h, a, b in zip(r.new_headers, r.old.cells, f.body.cells, strict=True):
+            if a != b:
+                out[f"{h}:{'append' if b.startswith(a) else 'overwrite'}"] += 1
     return dict(out.most_common())
 
 
-async def _git(*args: str, cwd: Path) -> str:
-    # 用 to_thread＋subprocess.run（同 agents.py）：legion CLI 與測試在 Windows 用 Selector 迴圈，它不能開子行程
-    proc = await asyncio.to_thread(subprocess.run, ["git", *args], cwd=cwd, capture_output=True, check=False)
+def _git_sync(*args: str, cwd: Path) -> str:
+    proc = subprocess.run(["git", *args], cwd=cwd, capture_output=True, check=False)
     if proc.returncode != 0:
         raise RuntimeError(f"git {' '.join(args)} 失敗：{proc.stderr.decode('utf-8', 'replace')[-300:]}")
     return proc.stdout.decode("utf-8")
 
 
-async def load_versions(repo: Path = PROJECT_ROOT, rel: str = INBOX_REL) -> list[Version]:
-    """依 commit 先後（--reverse --topo-order）讀出每個版本；時間用 committer date（寫進 repo 的時間）。"""
-    log = await _git("log", "--reverse", "--topo-order", "--format=%H %cI", "--", rel, cwd=repo)
+async def _git(*args: str, cwd: Path) -> str:
+    # 用 to_thread＋subprocess.run（同 agents.py）：legion CLI 與測試在 Windows 用 Selector 迴圈，它不能開子行程
+    return await asyncio.to_thread(_git_sync, *args, cwd=cwd)
+
+
+DEFAULT_REF = "main"  # 只讀受保護的主線：分支上的 commit 會被 amend／squash／丟棄，寫進只追加的帳後就收不回來
+
+
+def load_versions_sync(repo: Path = PROJECT_ROOT, rel: str = INBOX_REL, ref: str = DEFAULT_REF) -> list[Version]:
+    """依 commit 先後（--reverse --topo-order）讀出 ref 上的每個版本；時間用 committer date（寫進 repo 的時間）。
+    只讀已 commit 的版本：工作目錄或其他分支的修改不算「已記下」。"""
+    if ref.startswith("-"):
+        raise ValueError(f"ref 不能以 - 開頭：{ref}")
+    log = _git_sync("log", "--reverse", "--topo-order", "--format=%H %cI", ref, "--", rel, cwd=repo)
     versions: list[Version] = []
     for line in log.splitlines():
         commit, at = line.split(" ", 1)
-        text = await _git("show", f"{commit}:{rel}", cwd=repo)
+        text = _git_sync("show", f"{commit}:{rel}", cwd=repo)
         versions.append(Version(commit=commit, at=datetime.fromisoformat(at), text=text.replace("\r\n", "\n")))
     return versions
+
+
+async def load_versions(repo: Path = PROJECT_ROOT, rel: str = INBOX_REL, ref: str = DEFAULT_REF) -> list[Version]:
+    return await asyncio.to_thread(load_versions_sync, repo, rel, ref)
+
+
+# ---- 寫進 Postgres（facts 表只追加，見 db.py 的 trigger） ----
+SOURCE = "inbox"
+
+
+_RESCUE = ("既有事實不改；確認原因後可用 `legion facts --sync --source <新名稱>` 另開一份重新累積"
+           "（舊的 source 原樣保留，可對照）")
+
+
+class FactsDiverged(RuntimeError):
+    """資料庫已有的事實和這次從 git 推導的不一致（git 歷史被改寫，或推導規則改了）。不修改既有事實，交給人決定。"""
+
+
+class SyncResult(BaseModel):
+    source: str
+    existing: int
+    inserted: int
+    total: int
+
+
+def _row(f: Fact) -> dict[str, object]:
+    return {"kind": f.kind, "key": f.key, "body": f.body.model_dump(mode="json") if f.body else None,
+            "recorded_at": f.recorded_at, "source_ref": f.source_ref, "valid_from": f.valid_from,
+            "valid_known": f.valid_known, "supersedes": f.supersedes}
+
+
+async def stored_facts(store: Store, source: str = SOURCE) -> list[dict[str, object]]:
+    cur = await store.conn.execute(
+        "SELECT seq, kind, key, body, recorded_at, source_ref, valid_from, valid_known, supersedes, ingested_at "
+        "FROM facts WHERE source = %s ORDER BY seq", (source,))
+    return list(await cur.fetchall())
+
+
+async def sync_facts(store: Store, facts: list[Fact], source: str = SOURCE) -> SyncResult:
+    """只追加：既有的每一筆都必須和推導結果逐欄相同，才把後面新的寫進去；不同就丟 FactsDiverged，什麼都不寫。
+    同一 schema＋source 的 sync 以 advisory lock 依序執行（晨報和手動 --sync 撞在一起時，後到的讀到已寫好的就只追加 0 筆）。"""
+    async with store.conn.transaction():
+        key = 74_2026_13 * 1000 + zlib.crc32(f"{store.schema}\0{source}".encode()) % 1000
+        await store.conn.execute("SELECT pg_advisory_xact_lock(%s)", (key,))
+        return await _sync_locked(store, facts, source)
+
+
+async def _sync_locked(store: Store, facts: list[Fact], source: str) -> SyncResult:
+    existing = await stored_facts(store, source)
+    if len(existing) > len(facts):
+        raise FactsDiverged(f"資料庫（source {source}）有 {len(existing)} 筆，git 只推導出 {len(facts)} 筆"
+                            f"（歷史變短或讀錯 ref？）。{_RESCUE}")
+    for row, f in zip(existing, facts):
+        got = {k: row[k] for k in _row(f)}
+        if row["seq"] != f.seq or got != _row(f):
+            raise FactsDiverged(f"第 {f.seq} 筆和資料庫（source {source}）不同（key {f.key}）：git 歷史被改寫或推導規則改了。"
+                                f"{_RESCUE}")
+    new = facts[len(existing):]
+    for f in new:  # 呼叫端已開交易：全部寫入或全部不寫
+        r = _row(f)
+        await store.conn.execute(
+            "INSERT INTO facts (source, seq, kind, key, body, recorded_at, source_ref, valid_from, valid_known, "
+            "supersedes) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)",
+            (source, f.seq, r["kind"], r["key"], Jsonb(r["body"]) if r["body"] is not None else None,
+             r["recorded_at"], r["source_ref"], r["valid_from"], r["valid_known"], r["supersedes"]))
+    return SyncResult(source=source, existing=len(existing), inserted=len(new), total=len(existing) + len(new))
+
+
+def facts_from_rows(rows: list[dict[str, object]]) -> list[Fact]:
+    """資料庫的列轉回 Fact（給 asof 用）。"""
+    return [Fact.model_validate(r) for r in rows]  # 多出的 ingested_at 等欄位忽略；body 依欄位判成節或列
+
+
+# ---- 給手機文件庫「時光回放」的精簡格式 ----
+class TimelineVersion(BaseModel):
+    c: str   # commit 前 7 碼
+    at: str  # commit 時間（ISO，含時區）
+    failed: bool = False  # 這一版解析失敗：頁面不能把前一版的內容當成這一版
+
+
+class TimelineFact(BaseModel):
+    v: int                      # 第幾個版本記下的（versions 的索引）
+    k: str                      # 主體 key
+    o: Kind                     # 事實種類
+    t: int | None = None        # 列：在第幾張表
+    p: int | None = None        # 列：位置
+    c: list[str] | None = None  # 列：各欄內容
+    title: str | None = None    # 節：標題
+    h: list[str] | None = None  # 節：表頭
+    x: bool = False             # revise 且換到欄位不同的表（表格結構改了，不是改原句）
+
+
+class Timeline(BaseModel):
+    source: str
+    note: str
+    versions: list[TimelineVersion]
+    facts: list[TimelineFact]
+
+
+TIMELINE_NOTE = ("時間是寫進 repo 主線（git commit）的時間＝當時何時記下；事情何時成立未知。只含已 commit 的版本。"
+                 "列以第一欄（例如 D20）認身分，節以順序認身分：前面插入新節時，後面的列會顯示為「搬移」。")
+
+
+def timeline(versions: list[Version], facts: list[Fact], redact_text: Callable[[str], str] = lambda s: s,
+             failures: list[ParseFailure] | None = None) -> Timeline:
+    index = {v.commit: i for i, v in enumerate(versions)}
+    bad = {f.commit for f in failures or []}
+    info = revise_info(facts)  # 換表判斷和 revise_stats 共用同一個函式
+    out: list[TimelineFact] = []
+    for f in facts:
+        tf = TimelineFact(v=index[f.source_ref], k=redact_text(f.key), o=f.kind)
+        if isinstance(f.body, RowBody):
+            tf.t, tf.p, tf.c = f.body.table, f.body.pos, [redact_text(x) for x in f.body.cells]
+            r = info.get(f.seq)
+            tf.x = r is not None and r.retable
+        elif isinstance(f.body, SectionBody):
+            tf.title, tf.h = redact_text(f.body.title), [redact_text(h) for h in f.body.headers]
+        out.append(tf)
+    return Timeline(source=INBOX_REL, note=TIMELINE_NOTE,
+                    versions=[TimelineVersion(c=v.commit[:7], at=v.at.isoformat(), failed=v.commit in bad)
+                              for v in versions], facts=out)
 
 
 async def recorded_at_matches_git(facts: list[Fact], repo: Path = PROJECT_ROOT) -> bool:
@@ -255,19 +420,44 @@ async def recorded_at_matches_git(facts: list[Fact], repo: Path = PROJECT_ROOT) 
     return all(f.recorded_at == truth[f.source_ref] for f in facts)
 
 
-async def _main(out: Path | None) -> int:
-    versions = await load_versions()
+async def report(repo: Path = PROJECT_ROOT, ref: str = DEFAULT_REF) -> dict[str, object]:
+    """只讀 git：推導事實並逐版還原比對。ok＝沒有解析失敗、時間單調、時間獨立核對相符、逐版全部相同。"""
+    versions = await load_versions(repo, ref=ref)
     facts, failures = build_facts(versions)
+    rep = await _report(versions, facts, failures, repo)
+    rep["ref"] = ref
+    return rep
+
+
+async def sync_and_verify(store: Store, repo: Path = PROJECT_ROOT, ref: str = DEFAULT_REF,
+                          source: str = SOURCE) -> dict[str, object]:
+    """推導 → 追加進 DB → 從 DB 讀回整份 → 用 DB 那份逐版還原比對（證明 DB 的副本本身就能重建歷史）。"""
+    versions = await load_versions(repo, ref=ref)
+    facts, failures = build_facts(versions)
+    if failures:
+        raise ValueError(f"有 {len(failures)} 個版本解析失敗，不寫 DB：{failures[0].error}")
+    res = await sync_facts(store, facts, source)
+    from_db = facts_from_rows(await stored_facts(store, source))
+    rep = await _report(versions, from_db, failures, repo)
+    rep["ref"] = ref
+    rep["sync"] = res.model_dump()
+    rep["db_equals_git"] = from_db == facts
+    rep["ok"] = bool(rep["ok"]) and rep["db_equals_git"]
+    return rep
+
+
+async def _report(versions: list[Version], facts: list[Fact], failures: list[ParseFailure],
+                  repo: Path) -> dict[str, object]:
     rt = verify_roundtrip(versions, facts, failures)
     times = [v.at for v in versions]
-    report = {
+    rep: dict[str, object] = {
         "source": INBOX_REL,
         "commits": len(versions),
         "commit_times_monotonic": all(a <= b for a, b in zip(times, times[1:])),
         "parse_failures": [f.model_dump() for f in failures],
         "facts": len(facts),
         "by_kind": dict(Counter(f.kind for f in facts)),
-        "recorded_at_matches_git": await recorded_at_matches_git(facts),
+        "recorded_at_matches_git": await recorded_at_matches_git(facts, repo),
         "valid_known": sum(f.valid_known for f in facts),
         "keys_revised": len({f.key for f in facts if f.kind == "revise"}),
         "revise_stats": revise_stats(facts),
@@ -275,15 +465,20 @@ async def _main(out: Path | None) -> int:
         "roundtrip_equal": sum(r.equal for r in rt),
         "roundtrip_mismatch": [r.commit[:7] for r in rt if not r.equal],
     }
-    text = json.dumps(report, ensure_ascii=False, indent=2)
+    rep["ok"] = bool(not failures and rep["commit_times_monotonic"] and rep["recorded_at_matches_git"]
+                     and rep["roundtrip_equal"] == rep["roundtrip_checked"])
+    return rep
+
+
+async def _main(out: Path | None) -> int:
+    rep = await report()
+    text = json.dumps(rep, ensure_ascii=False, indent=2)
     print(text)
     if out is not None:
         out.parent.mkdir(parents=True, exist_ok=True)
         out.write_bytes((text + "\n").encode("utf-8"))
-    ok = (not failures and report["commit_times_monotonic"] and report["recorded_at_matches_git"]
-          and report["roundtrip_equal"] == report["roundtrip_checked"])
-    return 0 if ok else 1
+    return 0 if rep["ok"] else 1
 
 
-if __name__ == "__main__":
+if __name__ == "__main__":  # 第一步的用法（只讀 git）；正式入口是 `legion facts [--sync]`
     sys.exit(asyncio.run(_main(Path(sys.argv[1]) if len(sys.argv) > 1 else None)))

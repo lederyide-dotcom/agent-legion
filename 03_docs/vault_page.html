@@ -66,6 +66,42 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .nav button{flex:1;min-width:0;font:inherit;font-size:.85rem;text-align:left;border:1px solid var(--line);background:var(--surface);color:var(--fg);border-radius:8px;padding:8px 12px;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .nav button:last-child{text-align:right}
 .foot{color:var(--muted);font-size:.78rem;text-align:center}
+/* 時光回放（雙時間事實帳）：滑桿選一個 commit，表格只用當時已記下的事實重建 */
+.tl-entry{border-style:dashed}
+.tl-ctl{display:grid;gap:8px;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.tl-ctl input[type=range]{width:100%;accent-color:var(--accent)}
+.tl-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.tl-row button{font:inherit;font-size:.85rem;border:1px solid var(--line);background:var(--surface);color:var(--fg);border-radius:8px;padding:6px 12px;cursor:pointer}
+.tl-row button:disabled{opacity:.4;cursor:default}
+.tl-when{font-weight:700;font-variant-numeric:tabular-nums}
+.tl-sum{font-size:.82rem;color:var(--muted)}
+.tl-note{font-size:.8rem;color:var(--muted);margin:0}
+.tl-sec h2{font-size:1.02rem;margin:18px 0 6px;text-wrap:balance}
+.tl table{border-collapse:collapse;font-size:.84rem;min-width:100%}
+.tl th,.tl td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top;overflow-wrap:anywhere}
+.tl th{background:var(--accent-soft)}
+.tl code{font-family:var(--font-mono);font-size:.84em;background:var(--code);border-radius:4px;padding:1px 4px}
+.tl tr.chg-assert td{background:var(--ok-soft)}
+.tl tr.chg-revise td{background:var(--wait-soft)}
+.tl tr.chg-move td:first-child{box-shadow:inset 3px 0 0 var(--accent)}
+.tl .tag{display:inline-block;font-size:.7rem;border-radius:999px;padding:0 7px;margin-right:4px;white-space:nowrap}
+.tl .tag.assert{background:var(--ok);color:var(--surface)}
+.tl .tag.revise{background:var(--wait);color:var(--surface)}
+.tl .tag.move{background:var(--accent);color:var(--surface)}
+.tl .tag.retable{background:var(--muted);color:var(--surface)}
+.tl tr.chg-retable td{background:var(--accent-soft)}
+.tl details{margin-top:4px;font-size:.78rem;color:var(--muted)}
+.tl .gone{background:var(--no-soft);color:var(--no);border-radius:8px;padding:8px 12px;font-size:.84rem}
+/* 窄螢幕：每列改成一張卡片，每格前面標欄名（表格欄太多會擠成一字一行） */
+@media (max-width:640px){
+  .tl table,.tl tbody,.tl tr,.tl td{display:block;width:auto;min-width:0}
+  .tl thead{display:none}
+  .tl tr{border:1px solid var(--line);border-radius:10px;margin:0 0 10px;overflow:hidden;background:var(--surface)}
+  .tl td{border:0;border-top:1px solid var(--line);padding:6px 12px}
+  .tl td:first-child{border-top:0;font-weight:700}
+  .tl td[data-h]:not(:first-child)::before{content:attr(data-h);display:block;font-size:.72rem;color:var(--muted);font-weight:500}
+  .tl tr.chg-move td:first-child{box-shadow:inset 4px 0 0 var(--accent)}
+}
 @media (prefers-reduced-motion: no-preference){.card{transition:border-color .15s}}
 </style>
 
@@ -128,6 +164,11 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
         return '<button type="button" data-cat="' + esc(c) + '" aria-pressed="' + (c === cat) + '">' + esc(c) + "<b>" + counts[c] + "</b></button>";
       }).join("") + "</nav>" +
       '<input id="q" type="search" placeholder="搜尋標題、路徑或內文" value="' + esc(query) + '" aria-label="搜尋">' +
+      (data.timeline && data.timeline.versions.length ?
+        '<button type="button" class="card tl-entry" id="tl-open"><div class="row"><span class="pill">時光回放</span><span>' +
+        data.timeline.versions.length + " 個版本｜" + esc(when(data.timeline.versions[0].at)) + " → " +
+        esc(when(data.timeline.versions[data.timeline.versions.length - 1].at)) +
+        "</span></div><h2>收件匣：回到某一天，看當時記下了什麼</h2></button>" : "") +
       '<div class="list">' + (items.length ? items.map(function (d) {
         return '<button type="button" class="card" data-id="' + d.id + '"><div class="row"><span class="' + pillClass(d) + '">' + esc(d.category) +
           "</span><span>" + esc(when(d.updated)) + "</span></div><h2>" + esc(d.title) + '</h2><div class="row"><span class="mono">' +
@@ -150,9 +191,95 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
       nq.focus();
       try { nq.setSelectionRange(pos, pos); } catch (e) { /* 略過 */ }
     });
-    app.querySelectorAll(".card").forEach(function (b) {
+    app.querySelectorAll(".card[data-id]").forEach(function (b) {
       b.addEventListener("click", function () { location.hash = b.getAttribute("data-id"); });
     });
+    var tlb = document.getElementById("tl-open");
+    if (tlb) tlb.addEventListener("click", function () { location.hash = "asof"; });
+  }
+
+  // ---- 時光回放：只用第 n 版（含）之前記下的事實重建收件匣 ----
+  function inline(s) {
+    if (window.marked && window.DOMPurify && marked.parseInline) return DOMPurify.sanitize(marked.parseInline(s));
+    return esc(s);
+  }
+  var KIND = {assert: "新增", revise: "改寫", move: "搬移", retable: "換表"};
+  function project(n) {
+    var tl = data.timeline, state = {}, changed = {}, before = {}, gone = [];
+    tl.facts.forEach(function (f) {
+      if (f.v > n) return;
+      if (f.v === n) {
+        if (f.o === "revise" && state[f.k]) before[f.k] = state[f.k];
+        if (f.o === "retract" && state[f.k] && state[f.k].c) gone.push(state[f.k]);
+        if (KIND[f.o]) changed[f.k] = (f.o === "revise" && f.x) ? "retable" : f.o;
+      }
+      if (f.o === "retract") delete state[f.k]; else state[f.k] = f;
+    });
+    var secs = [], rows = [];
+    Object.keys(state).forEach(function (k) {
+      var f = state[k];
+      if (f.o === "section") secs.push(f); else rows.push(f);
+    });
+    secs.sort(function (a, b) { return +a.k.slice(1) - +b.k.slice(1); });
+    rows.sort(function (a, b) { return a.t - b.t || a.p - b.p; });
+    return {secs: secs, rows: rows, changed: changed, before: before, gone: gone};
+  }
+  function asofBody(n) {
+    var tl = data.timeline, v = tl.versions[n];
+    var head = '<div class="tl-row"><span class="tl-when">' + esc(when(v.at)) + '</span><span class="mono">' + esc(v.c) + "</span>";
+    if (v.failed) {  // 解析失敗的版本沒有事實：不能拿前一版冒充這一版
+      return head + '<span class="tl-sum">第 ' + (n + 1) + " / " + tl.versions.length + ' 版</span></div>' +
+        '<div class="gone">這一版的 inbox 格式解析失敗，沒有記下任何事實，無法還原這一版的內容。請看上一版或下一版。</div>';
+    }
+    var s = project(n), cnt = {assert: 0, revise: 0, move: 0, retable: 0};
+    Object.keys(s.changed).forEach(function (k) { cnt[s.changed[k]]++; });
+    head += '<span class="tl-sum">第 ' + (n + 1) + " / " + tl.versions.length + " 版｜這一版：新增 " + cnt.assert + "、改寫 " +
+      cnt.revise + "、換表 " + cnt.retable + "、搬移 " + cnt.move + "、移除 " + s.gone.length + "</span></div>";
+    var body = s.secs.map(function (sec, i) {
+      var rs = s.rows.filter(function (r) { return r.t === i; });
+      return '<section class="tl-sec"><h2>' + inline(sec.title) + '</h2><div class="tbl"><table><thead><tr>' +
+        sec.h.map(function (h) { return "<th>" + esc(h) + "</th>"; }).join("") + "</tr></thead><tbody>" +
+        rs.map(function (r) {
+          var o = s.changed[r.k], prev = s.before[r.k];
+          return '<tr class="' + (o ? "chg-" + o : "") + '">' + r.c.map(function (c, j) {
+            var cell = (j === 0 && o ? '<span class="tag ' + o + '">' + KIND[o] + "</span>" : "") + inline(c);
+            if (j === 0 && prev && prev.c) cell += "<details><summary>" + (o === "retable" ? "換表前（欄位不同）" : "改寫前") + "</summary>" + prev.c.map(inline).join("｜") + "</details>";
+            return '<td data-h="' + esc(sec.h[j] || "") + '">' + cell + "</td>";
+          }).join("") + "</tr>";
+        }).join("") + "</tbody></table></div></section>";
+    }).join("");
+    var gone = s.gone.length ? '<div class="gone">這一版移除：' + s.gone.map(function (g) { return esc(g.c[0]) + " " + inline(g.c[1] || ""); }).join("；") + "</div>" : "";
+    return head + gone + body;
+  }
+  function renderAsof(n) {
+    var tl = data.timeline, last = tl.versions.length - 1;
+    if (isNaN(n) || n < 0 || n > last) n = last;
+    document.title = "時光回放｜Legion 文件庫";
+    app.innerHTML =
+      '<div class="top"><button type="button" id="back">← 清單</button><span class="spacer"></span><span class="pill">時光回放</span></div>' +
+      '<header><h1>收件匣時光回放</h1><p class="tl-note">' + esc(tl.note) + "</p></header>" +
+      '<div class="tl-ctl"><label for="tl-r" class="tl-sum">拖動選版本（' + esc(when(tl.versions[0].at)) + " → " + esc(when(tl.versions[last].at)) + "）</label>" +
+      '<input id="tl-r" type="range" min="0" max="' + last + '" step="1" value="' + n + '">' +
+      '<div class="tl-row"><button type="button" id="tl-prev">← 上一版</button><button type="button" id="tl-next">下一版 →</button>' +
+      '<button type="button" id="tl-now">最新</button></div></div>' +
+      '<div class="tl" id="tl-body" aria-live="polite"></div>' +
+      '<p class="foot">改寫的列可展開「改寫前」看當時的原句｜agent-legion © 2026 DavidY-tw</p>';
+    var r = document.getElementById("tl-r"), out = document.getElementById("tl-body");
+    function show(i) {
+      r.value = i; out.innerHTML = asofBody(i);
+      document.getElementById("tl-prev").disabled = i <= 0;
+      document.getElementById("tl-next").disabled = i >= last;
+    }
+    // 網址只換 hash（#asof-<n>，plain #name）；沙箱不允許 replaceState 時網址停在原處，重新整理會回到最新版
+    function go(i) { i = Math.max(0, Math.min(last, i)); show(i); try { history.replaceState(null, "", "#asof-" + i); } catch (e) { /* 略過 */ } }
+    r.addEventListener("input", function () { show(+r.value); });
+    r.addEventListener("change", function () { go(+r.value); });
+    document.getElementById("tl-prev").addEventListener("click", function () { go(+r.value - 1); });
+    document.getElementById("tl-next").addEventListener("click", function () { go(+r.value + 1); });
+    document.getElementById("tl-now").addEventListener("click", function () { go(last); });
+    document.getElementById("back").addEventListener("click", function () { location.hash = ""; });
+    if (location.hash !== "#asof-" + n && location.hash !== "#asof") go(n); else show(n);  // #asof-999 之類改正成實際顯示的版本
+    window.scrollTo(0, 0);
   }
 
   function renderMarkdown(text) {
@@ -200,7 +327,9 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
   function route() {
     if (!data) return;
     var id = location.hash.replace(/^#/, "");
-    if (/^d\d+$/.test(id)) renderDoc(id); else renderList();
+    var m = /^asof(?:-(\d+))?$/.exec(id);
+    if (m && data.timeline && data.timeline.versions.length) renderAsof(m[1] === undefined ? NaN : +m[1]);
+    else if (/^d\d+$/.test(id)) renderDoc(id); else renderList();
   }
 
   fetch("vault.json").then(function (r) {
