@@ -637,3 +637,5 @@ date,commit,metric,value,command
 2026-12-02T21:00:00+08:00,73a2c0f（未提交工作目錄）,tests.facts.passed,25,pytest tests/test_facts.py -q
 2026-12-02T22:00:00+08:00,73a2c0f（未提交工作目錄）,tests.facts.passed,28,pytest tests/test_facts.py -q
 2026-12-02T21:00:00+08:00,262e780,facts.db_count.legion,169,legion facts --sync
+2026-12-03T21:30:00+08:00,add20c5,timeline.published_page.bad,0,verify_timeline_page.js on artifact files (375px)
+2026-12-03T21:30:00+08:00,add20c5,timeline.published_page.versions,31,verify_timeline_page.js on artifact files (375px)
