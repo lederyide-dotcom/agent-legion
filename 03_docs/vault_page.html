@@ -76,6 +76,12 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .tl-when{font-weight:700;font-variant-numeric:tabular-nums}
 .tl-sum{font-size:.82rem;color:var(--muted)}
 .tl-note{font-size:.8rem;color:var(--muted);margin:0}
+.tl-help{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 14px;font-size:.84rem}
+.tl-help summary{cursor:pointer;font-weight:700}
+.tl-help h3{font-size:.88rem;margin:12px 0 4px}
+.tl-help p,.tl-help ul{margin:0}
+.tl-help ul{padding-left:1.2em}
+.tl-help li+li{margin-top:2px}
 .tl-sec h2{font-size:1.02rem;margin:18px 0 6px;text-wrap:balance}
 .tl table{border-collapse:collapse;font-size:.84rem;min-width:100%}
 .tl th,.tl td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top;overflow-wrap:anywhere}
@@ -258,6 +264,22 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
     app.innerHTML =
       '<div class="top"><button type="button" id="back">← 清單</button><span class="spacer"></span><span class="pill">時光回放</span></div>' +
       '<header><h1>收件匣時光回放</h1><p class="tl-note">' + esc(tl.note) + "</p></header>" +
+      '<details class="tl-help" id="tl-help"><summary>這頁能做什麼？</summary>' +
+      "<p>回到任何一天，看收件匣當時記下了什麼、後來被改成什麼。現在的收件匣只告訴你「現在怎麼寫」；" +
+      "評估過去的決定要用當時知道的資訊，不能用事後的眼光。</p>" +
+      "<h3>怎麼用</h3><ul>" +
+      "<li><b>拖滑桿或按上一版／下一版</b>：看收件匣在每一次 commit 時的樣子（共 " + tl.versions.length + " 個版本）。</li>" +
+      "<li><b>每版統計</b>：這一版新增、改寫、換表、搬移、移除各幾項。</li>" +
+      "<li><b>「改寫」標籤</b>：展開「改寫前」看被改之前的原句。</li>" +
+      "<li><b>分享某一天</b>：網址會變成 #asof-12 這種形式，複製或存起來，打開就是那一版。</li></ul>" +
+      "<h3>典型情境</h3><ul>" +
+      "<li><b>復盤</b>：任務做錯方向時，回到當時那一版，看決策時的資訊夠不夠。</li>" +
+      "<li><b>找原句</b>：記得以前寫過某個條件、現在被改掉了，用「改寫前」找回來。</li>" +
+      "<li><b>查時間點</b>：某件事是哪天決定的，拖滑桿看它在哪一版第一次出現。</li></ul>" +
+      "<h3>背後的保證</h3><ul>" +
+      "<li>每一版都從 git 歷史還原，並和 git 原檔逐版比對過。</li>" +
+      "<li>每一次改動也記進 Postgres 的事實帳，資料庫擋掉修改和刪除，歷史不會被悄悄改寫。</li>" +
+      "<li>限制：時間是寫進 repo 的時間，不是事情真正發生的時間。</li></ul></details>" +
       '<div class="tl-ctl"><label for="tl-r" class="tl-sum">拖動選版本（' + esc(when(tl.versions[0].at)) + " → " + esc(when(tl.versions[last].at)) + "）</label>" +
       '<input id="tl-r" type="range" min="0" max="' + last + '" step="1" value="' + n + '">' +
       '<div class="tl-row"><button type="button" id="tl-prev">← 上一版</button><button type="button" id="tl-next">下一版 →</button>' +
