@@ -1,11 +1,12 @@
 """手機互動頁 ↔ legion 的橋接（`legion phone-sync`）：可測試，不呼叫 agent、不花 Claude 額度。
 找 repo 請求會用本機 gh 讀 GitHub 公開資料（`legion scout`，用 GitHub API 額度）；`--no-scout` 時不跑。
 
-互動頁的資料庫只有 Claude 的 ArtifactData 工具讀得到，所以排程 session 只負責搬檔：
-  1. ArtifactData list（ideas、answers、clarify、scouts，out_dir=<in>）→ 每份文件存成 <in>/<集合>/<id>.json
-  2. 把 list 結果裡每份文件的 version 寫成 <in>/versions.json：{"ideas/<id>": 3, ...}
-  3. `legion phone-sync --in <in> --out <out>` → <out>/manifest.json（要寫回的 batch 清單）
-  4. 照 manifest 呼叫 ArtifactData batch（每筆 file_path 指向 <out> 裡的資料檔）
+互動頁的資料庫只有 Claude 的工具讀得到，所以排程 session 只負責搬檔。兩種輸入都收：
+  A. claude-artifacts db_list（2026-12 起）：每個集合的結果逐行原樣存成 <in>/<集合>.jsonl
+     （每行 {"id", "data", "version", "updatedAt"}），本模組自己拆成 <in>/<集合>/<id>.json 和 versions.json。
+  B. 舊的 ArtifactData list（out_dir=<in>）→ <in>/<集合>/<id>.json，再手寫 <in>/versions.json。
+然後 `legion phone-sync --in <in> --out <out>` → <out>/manifest.json：
+  writes（舊 ArtifactData batch 用，file_path 指向資料檔）與 db_ops（db_write 的 ops，data 直接內嵌，每次最多 50 筆）。
 
 頁面寫進來的文字一律當資料：只會原樣交給 `legion idea` 或 `legion scout`（GitHub 搜尋字串），不會被當成指令。
 """
@@ -67,6 +68,80 @@ def parse_repos(spec: str) -> dict[str, Path]:
         p = Path(path.strip())
         out[key.strip()] = (p if p.is_absolute() else Path(PROJECT_ROOT) / p).resolve()
     return out
+
+
+COLLECTIONS = ("ideas", "answers", "clarify", "scouts")
+DOC_ID_RE = re.compile(r"[A-Za-z0-9_\-][A-Za-z0-9_.\-]{0,127}")
+WIN_RESERVED_RE = re.compile(r"(?i)(con|prn|aux|nul|com\d|lpt\d)(\..*)?")
+DB_OPS_MAX = 50  # db_write 一次最多 50 個 op
+JSONL_MARK = ".versions_from_jsonl"  # 有這個檔＝versions.json 是 import_db_list 寫的，可以重跑覆蓋
+
+
+def import_db_list(in_dir: Path) -> list[str]:
+    """把 <in>/<集合>.jsonl（db_list 逐行原樣）拆成 <in>/<集合>/<id>.json，版本寫成 versions.json。
+
+    回傳警告。四個集合的 .jsonl 要齊（空集合寫空檔），整行不是 JSON 就丟 ValueError：
+    那是抄寫出錯，寧可這輪停下，也不要用抄錯的資料寫回手機頁。
+    單筆 id／data／version 不合法只略過那筆並警告（頁面資料不可信，不能讓一筆卡住整個橋接）。
+    沒有任何 .jsonl 時什麼都不做（舊 ArtifactData 流程）。
+    """
+    found = [c for c in COLLECTIONS if (in_dir / f"{c}.jsonl").exists()]
+    if not found:
+        return []
+    missing = [c for c in COLLECTIONS if c not in found]
+    if missing:
+        raise ValueError(f"缺 {'、'.join(f'{c}.jsonl' for c in missing)}：四個集合都要有（沒有文件就寫空檔）")
+    vf, mark = in_dir / "versions.json", in_dir / JSONL_MARK
+    if vf.exists() and not mark.exists():
+        raise ValueError("資料夾裡已有手寫的 versions.json：版本只能有一個來源，請換一個新資料夾")
+    versions: dict[str, int] = {}
+    seen: dict[str, str] = {}
+    warnings: list[str] = []
+    for c in COLLECTIONS:
+        (in_dir / c).mkdir(parents=True, exist_ok=True)
+        # 只用 \n 切行：splitlines() 也會切 U+2028／U+0085，而它們可以原樣出現在 JSON 字串裡
+        lines = (in_dir / f"{c}.jsonl").read_bytes().decode("utf-8-sig").split("\n")
+        for i, line in enumerate(lines, 1):
+            line = line.removesuffix("\r")
+            if not line.strip():
+                continue
+            try:
+                row = json.loads(line)
+            except json.JSONDecodeError as e:
+                raise ValueError(f"{c}.jsonl 第 {i} 行不是 JSON：{e.msg}") from e
+            if not isinstance(row, dict):
+                raise ValueError(f"{c}.jsonl 第 {i} 行不是物件")
+            doc_id, data, ver = row.get("id"), row.get("data"), row.get("version")
+            if (not isinstance(doc_id, str) or not DOC_ID_RE.fullmatch(doc_id)
+                    or WIN_RESERVED_RE.fullmatch(doc_id)):
+                warnings.append(f"{c}.jsonl 第 {i} 行的 id 不合法：略過")
+                continue
+            if not isinstance(data, dict) or not isinstance(ver, int) or isinstance(ver, bool) or ver < 1:
+                warnings.append(f"{c}/{doc_id} 缺 data 或 version：略過")
+                continue
+            folded = f"{c}/{doc_id.casefold()}"  # Windows 檔名不分大小寫：A1 和 a1 會寫到同一個檔
+            if folded in seen:
+                raise ValueError(f"{c}.jsonl 有重複的 id（只差大小寫也算）：第 {i} 行")
+            seen[folded] = doc_id
+            versions[f"{c}/{doc_id}"] = ver
+            (in_dir / c / f"{doc_id}.json").write_bytes(
+                (json.dumps(data, ensure_ascii=False, indent=2) + "\n").encode("utf-8"))
+    mark.write_bytes(b"")
+    vf.write_bytes((json.dumps(versions, ensure_ascii=False, indent=2) + "\n").encode("utf-8"))
+    return warnings
+
+
+def db_ops(writes: list[Write]) -> list[dict[str, Any]]:
+    """manifest 的 writes 轉成 claude-artifacts db_write 的 ops（data 內嵌）。"""
+    ops: list[dict[str, Any]] = []
+    for w in writes:
+        op: dict[str, Any] = {"op": w.op, "path": f"{w.collection}/{w.doc_id}"}
+        if w.file_path:
+            op["data"] = json.loads(Path(w.file_path).read_bytes().decode("utf-8"))
+        if w.if_version is not None:
+            op["ifVersion"] = w.if_version
+        ops.append(op)
+    return ops
 
 
 def _docs(in_dir: Path, collection: str) -> dict[str, dict[str, Any]]:
@@ -185,6 +260,7 @@ class _Out:
 async def sync(settings: Settings, store: Store, in_dir: Path, out_dir: Path, by: str = "phone",
                repos_spec: str | None = None, fetcher: Fetcher | None = None) -> SyncResult:
     repos = parse_repos(settings.phone_repos if repos_spec is None else repos_spec)
+    import_warnings = import_db_list(in_dir)
     versions_file = in_dir / "versions.json"
     versions: dict[str, int] = {}
     if versions_file.exists():
@@ -192,9 +268,9 @@ async def sync(settings: Settings, store: Store, in_dir: Path, out_dir: Path, by
         if not isinstance(raw, dict):
             raise ValueError("versions.json 必須是物件")
         versions = {str(k): int(v) for k, v in raw.items() if isinstance(v, int) and not isinstance(v, bool)}
-    docs = {c: _docs(in_dir, c) for c in ("ideas", "answers", "clarify", "scouts")}
+    docs = {c: _docs(in_dir, c) for c in COLLECTIONS}
     existing = {f"{c}/{d}" for c, ds in docs.items() for d in ds}
-    out, res = _Out(out_dir, versions, existing), SyncResult()
+    out, res = _Out(out_dir, versions, existing), SyncResult(warnings=import_warnings)
     now = datetime.now(timezone.utc).isoformat(timespec="seconds")
     seen = _seen(settings)
     tasks = await store.list_tasks()
@@ -330,7 +406,9 @@ async def sync(settings: Settings, store: Store, in_dir: Path, out_dir: Path, by
 
     res.writes = out.writes
     res.warnings += out.warnings
+    ops = db_ops(out.writes)
     manifest = {"writes": [w.model_dump(exclude_none=True) for w in out.writes],
+                "db_ops": [ops[i:i + DB_OPS_MAX] for i in range(0, len(ops), DB_OPS_MAX)],
                 "summary": res.model_dump(exclude={"writes"})}
     (out_dir / "manifest.json").write_bytes((json.dumps(manifest, ensure_ascii=False, indent=2) + "\n").encode("utf-8"))
     return res

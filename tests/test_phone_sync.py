@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 from typing import Any
 
+import pytest
 from conftest import Env, State, low_mock, run
 
 from legion.config import Settings
@@ -284,3 +285,112 @@ def test_scout_failures_do_not_block_sync(env: Env, tmp_path: Path) -> None:
     assert ("scouts", "c") not in m and any("scouts/c" in w for w in res.warnings)
     ledger = (env.settings.data_dir / "phone_sync.csv").read_text(encoding="utf-8")
     assert "scouts/b" not in ledger  # 沒候選不記帳本，之後可以重送
+
+
+def _jsonl(d: Path, collection: str, rows: list[dict[str, Any]]) -> None:
+    """模擬 claude-artifacts db_list：排程 session 把每行原樣存成 <集合>.jsonl。"""
+    d.mkdir(parents=True, exist_ok=True)
+    (d / f"{collection}.jsonl").write_bytes(
+        "".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows).encode("utf-8"))
+
+
+def _all(d: Path, **rows: list[dict[str, Any]]) -> None:
+    """四個集合都寫（沒給的寫空檔），和排程指示一致。"""
+    for c in ("ideas", "answers", "clarify", "scouts"):
+        _jsonl(d, c, rows.get(c, []))
+
+
+def _ops(o: Path) -> tuple[dict[str, dict[str, Any]], list[list[dict[str, Any]]]]:
+    m = json.loads((o / "manifest.json").read_text(encoding="utf-8"))
+    return {op["path"]: op for chunk in m["db_ops"] for op in chunk}, m["db_ops"]
+
+
+def test_db_list_jsonl_imported_and_db_ops_written(env: Env, tmp_path: Path) -> None:
+    i = tmp_path / "in"
+    _all(i, ideas=[
+        {"data": {"text": "幫 calc 加乘法", "repo_key": "t", "status": "new"}, "id": "i1",
+         "updatedAt": "2026-12-04T10:00:00Z", "version": 3},
+        {"data": {"text": "x", "repo_key": "water-bim", "status": "new"}, "id": "i2", "version": 7},
+    ], clarify=[{"data": {"title": "舊提問", "questions": []}, "id": "T-0001", "version": 5}])
+    res = _sync(env, i, tmp_path / "o1")
+    assert res.queued == ["i1"] and res.rejected == ["i2"] and res.clarify_removed == ["T-0001"]
+    assert json.loads((i / "versions.json").read_text(encoding="utf-8")) == {
+        "ideas/i1": 3, "ideas/i2": 7, "clarify/T-0001": 5}
+    ops, chunks = _ops(tmp_path / "o1")
+    assert ops["ideas/i1"]["op"] == "update" and ops["ideas/i1"]["ifVersion"] == 3
+    assert ops["ideas/i1"]["data"]["status"] == "queued"
+    assert ops["ideas/i2"]["ifVersion"] == 7 and "白名單" in ops["ideas/i2"]["data"]["note"]
+    assert ops["clarify/T-0001"] == {"op": "delete", "path": "clarify/T-0001", "ifVersion": 5}  # 既有文件帶版本
+    assert len(chunks) == 1
+    # 同一個資料夾重跑（例如 DB 出錯後手動再跑）：versions.json 是自己寫的，可以覆蓋
+    res2 = _sync(env, i, tmp_path / "o2")
+    assert res2.queued == ["i1"] and _ops(tmp_path / "o2")[0]["ideas/i1"]["ifVersion"] == 3
+
+
+def test_db_ops_chunked_by_50_through_sync(env: Env, tmp_path: Path) -> None:
+    from legion.phone import DB_OPS_MAX
+
+    i = tmp_path / "in"
+    _all(i, ideas=[{"data": {"text": "x", "repo_key": "water-bim", "status": "new"}, "id": f"i{n}", "version": 1}
+                   for n in range(DB_OPS_MAX + 3)])
+    _sync(env, i, tmp_path / "o")
+    ops, chunks = _ops(tmp_path / "o")
+    assert [len(c) for c in chunks] == [DB_OPS_MAX, 3] and len(ops) == DB_OPS_MAX + 3
+
+
+def test_db_ops_new_doc_has_no_if_version() -> None:
+    from legion.phone import Write, db_ops
+
+    assert db_ops([Write(op="delete", collection="clarify", doc_id="T-9", if_version=2)]) == [
+        {"op": "delete", "path": "clarify/T-9", "ifVersion": 2}]
+
+
+def test_jsonl_line_separators_inside_text_bom_and_crlf(env: Env, tmp_path: Path) -> None:
+    """U+2028／U+0085 可以原樣出現在 JSON 字串裡，不能被當成換行；BOM 與 CRLF 也要吃得下。"""
+    i = tmp_path / "in"
+    _all(i)
+    rows = [{"data": {"text": "幫 calc 加乘法\u0085", "repo_key": "t", "status": "new"}, "id": "i1", "version": 2},
+            {"data": {"text": "x", "repo_key": "water-bim", "status": "new"}, "id": "i2", "version": 1}]
+    (i / "ideas.jsonl").write_bytes(
+        b"\xef\xbb\xbf" + "".join(json.dumps(r, ensure_ascii=False) + "\r\n" for r in rows).encode("utf-8"))
+    res = _sync(env, i, tmp_path / "o")
+    assert res.queued == ["i1"] and res.rejected == ["i2"] and res.warnings == []
+
+
+def test_bad_rows_skipped_with_warning(env: Env, tmp_path: Path) -> None:
+    i = tmp_path / "in"
+    _all(i, ideas=[
+        {"id": "../x", "data": {"text": "x"}, "version": 1},
+        {"id": "CON", "data": {"text": "x"}, "version": 1},
+        {"id": "a", "data": "x", "version": 1},
+        {"id": "b", "data": {"text": "x"}},
+        {"id": "i1", "data": {"text": "幫 calc 加乘法", "repo_key": "t", "status": "new"}, "version": 1},
+    ])
+    res = _sync(env, i, tmp_path / "o")
+    assert res.queued == ["i1"] and len(res.warnings) == 4
+    assert json.loads((i / "versions.json").read_text(encoding="utf-8")) == {"ideas/i1": 1}
+
+
+@pytest.mark.parametrize("setup, msg", [
+    ("not_json", "不是 JSON"),
+    ("missing", "缺 clarify.jsonl"),
+    ("case_dup", "重複的 id"),
+    ("hand_versions", "版本只能有一個來源"),
+])
+def test_bad_jsonl_stops_sync(env: Env, tmp_path: Path, setup: str, msg: str) -> None:
+    i = tmp_path / "in"
+    _all(i)
+    if setup == "not_json":
+        (i / "ideas.jsonl").write_bytes(b"not json\n")
+    elif setup == "missing":
+        (i / "clarify.jsonl").unlink()
+    elif setup == "case_dup":
+        _jsonl(i, "ideas", [{"id": "A1", "data": {"text": "first"}, "version": 3},
+                            {"id": "a1", "data": {"text": "second"}, "version": 9}])
+    else:
+        (i / "versions.json").write_bytes(b"{}")
+    with pytest.raises(ValueError, match=msg):
+        _sync(env, i, tmp_path / "out")
+    assert not (tmp_path / "out" / "manifest.json").exists()
+
+

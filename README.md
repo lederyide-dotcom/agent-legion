@@ -309,7 +309,7 @@ allowed_paths:         # 選填：只能改這些路徑（相對 repo 根目錄�
 | 評測基準（9 道固定題目驗證閉環控制邏輯，mock、不花額度；有不符預期就回傳 1） | `legion bench` |
 | 同步 README 的流程圖與儀表說明，並重新產生動態 SVG（`03_docs/img/` 與 `vault/AI/img/`；流程圖需要瀏覽器與 mmdc，請在 PowerShell 執行；儀表需要 DB） | `legion docs`；只改了 `03_docs/inbox.md` 時用 `legion docs --plan`（只重產計畫動態圖，不需瀏覽器與 DB）；`legion docs --check` 只檢查 README 與計畫動態圖是否最新 |
 | 找有價值的 GitHub repo（不只看星數：活躍度、維護、人員、採用、動能、成熟度六類打分，每個分數附原始數字；用本機已登入的 `gh`，不用 AI、不花額度；一次約 300 次 API、1 分鐘內） | `legion scout "關鍵字" [--lang python] [--license mit] [--top 10] [--weights activity=0.3]`，報告寫到 `vault/AI/scout/`，數據寫到 `02_data/scout/` |
-| 手機互動頁的想法、答案與找 repo 同步（排程用；不花 Claude 額度，找 repo 用 GitHub API） | `legion phone-sync --in <匯出資料夾> --out <輸出資料夾> [--no-scout]` |
+| 手機互動頁的想法、答案與找 repo 同步（排程用；不花 Claude 額度，找 repo 用 GitHub API） | `legion phone-sync --in <資料夾：db_list 的 <集合>.jsonl> --out <輸出資料夾> [--no-scout]` |
 | 一句話丟想法（寫進 vault/INBOX；不花額度） | `legion idea "想法" [--repo 路徑] [--kind readonly]` |
 | 回答需求釐清 | `legion clarify <任務編號> --defaults` 或 `legion clarify <任務編號> 1=B 2=A` |
 | 看狀態 | `legion status` |
@@ -443,7 +443,7 @@ reports/         研究報告
 ## 已知限制
 
 - 排程只測過「使用者登入時執行」模式；電腦關機或 Claude 未登入時不會動。
-- 手機想法同步靠 Claude 桌面 app 的排程任務（每小時一個 session）：電腦要開著、app 要在執行，每次都用到訂閱額度（量未驗證）。互動頁資料庫只有 Claude 讀得到，所以 legion 無法自己輪詢；文件版本由排程 session 照抄給 `legion phone-sync`，缺版本的那筆會跳過不寫回，下輪再補。
+- 手機想法同步靠 Claude 桌面 app 的排程任務（每小時一個 session）：電腦要開著、app 要在執行，每次都用到訂閱額度（量未驗證）。互動頁資料庫只有 Claude 讀得到，所以 legion 無法自己輪詢；排程 session 把 db_list 每行原樣存成 `<集合>.jsonl`，版本由 `legion phone-sync` 自己從中取出（2026-12-04 起；整行壞掉或缺集合就停下，單筆壞資料略過並警告），寫回用 manifest 的 `db_ops` 交給 db_write；缺版本的那筆會跳過不寫回，下輪再補。
 - `legion scout` 的「動能」（近 90 天新增星數）目前量不到：GitHub 的 stargazers 清單 REST 回 404、GraphQL 回 0 筆（2026-11-17 實測），這類顯示「—」並把權重分給其他類；OpenSSF Scorecard 只涵蓋部分 repo；「被多少專案依賴」沒有 API，未涵蓋。分數是客觀活動數據，不代表程式碼品質，挑選前仍要人看過。手機找 repo 要電腦端 `gh` 已登入，用的是你帳號的 GitHub API 額度（每小時 5,000 次，一次查詢約 300 次）。
 - 花費是 Claude CLI 回報的用戶端估算（`total_cost_usd`），不是帳單金額。
 - 規格審查與交付審查目前都用 Claude；跨廠商審查者（Codex）尚未實作。
