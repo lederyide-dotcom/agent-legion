@@ -106,32 +106,32 @@
 
 ## 驗收標準（必須能自動驗證）
 - [ ] DB 可啟動：`docker compose up -d db` 後 30 秒內 healthy。
-- [ ] 完整閉環（mock）：pytest 驗證低風險任務 INBOX→DONE，`human_touches == 0`，`task_events` 每次轉移一筆。
-- [ ] 回灌成立：pytest 驗證 LEARN 產生的後續想法出現在 `vault/INBOX/`，下一輪 tick 被領取，且 `parent_id` 正確。
-- [ ] 回灌有上限：pytest 驗證單輪超過 2 個、或深度超過 2 的回灌被丟棄並記錄。
-- [ ] 高風險必停：pytest 驗證 high 任務停在 WAIT_HUMAN、產生 questions 檔、`human_touches` 在回答後為 1；同時另一張 low 任務照常前進。
-- [ ] 風險不可降級：pytest 驗證 agent 回報 low 但規則判定 high 時，以 high 為準。
-- [ ] VERIFY 不採信自述：pytest 讓 mock agent 宣稱通過但驗收指令實際失敗，任務退回 EXEC。
-- [ ] 重試、預算、逾時、STOP 檔：pytest 各一案，皆進入 HALT 且 halt_reason 有值。
-- [ ] 審查獨立：pytest 驗證 SPEC_REVIEW、REVIEW 的 session_id 與 PLAN、EXEC 的不同。
-- [ ] 可中斷續跑：pytest 在任一狀態中途殺掉 runner，重跑 `legion tick` 後任務從原狀態繼續，不重複扣預算。
-- [ ] Vault 匯出：pytest 驗證 `AI/tasks/<id>.md` 的 frontmatter 可解析且與 DB 一致；`儀表.base`、`流程.canvas` 為合法檔案。
-- [ ] 紀錄文件完整：pytest 驗證結案任務的 `record.md` 具備 8 個固定章節，且每條驗收標準在第 5 章都有對應小節。
-- [ ] 證據可追溯：腳本檢查 `record.md` 內每個證據編號都存在於證據清冊、對應檔案存在且 SHA-256 相符；每張圖都有圖號與圖說；結果寫入 `02_data/record_check.csv`。
-- [ ] 敘述不得無憑據：腳本檢查第 5、6 章每個結論段落至少引用一個證據編號，違反者列出並使測試失敗。
-- [ ] 證據不可被 agent 改寫：pytest 驗證書記官 session 對 `evidence/` 沒有寫入權，且 LEARN 前後證據檔雜湊不變。
-- [ ] 圖確實產生：mock demo 的紀錄文件至少含 1 張終端輸出圖、1 張數據圖、1 張 Mermaid 圖，圖檔可開啟且非空白（檢查尺寸與像素變異）。
-- [ ] 正式文件匯出：`legion export <id> --format docx` 與 `--format pdf` 產出檔案，含目錄與圖片；以程式讀回驗證章節數與圖片數，寫入 `02_data/export_check.csv`。
-- [ ] 文件狀態：pytest 驗證未核可文件帶「草稿」標示，`approve-doc` 後才變更並留下核可紀錄。
-- [ ] 安裝分級正確：pytest 以表列案例驗證分級器（venv 內 pip → 自動；winget 官方來源的使用者層級工具 → 自動＋通知；需管理員、遠端腳本直執、MCP／plugin／skill、非官方來源、未鎖版本 → 必須問）。
-- [ ] 安裝清冊：pytest 驗證每次安裝都在 `02_data/install_ledger.csv` 留下完整欄位，且含可執行的移除指令。
-- [ ] 安裝不逾越：pytest 驗證審查者與書記官 session 的工具白名單不含任何安裝指令；單任務超過安裝上限時轉 WAIT_HUMAN。
-- [ ] mock 端到端：`python -m legion demo --mock` 跑完三張任務（low、high、會回灌的），結果寫入 `02_data/metrics.csv`（含每張的 human_touches、cost、耗時）。
+- [x] 完整閉環（mock）：pytest 驗證低風險任務 INBOX→DONE，`human_touches == 0`，`task_events` 每次轉移一筆。
+- [x] 回灌成立：pytest 驗證 LEARN 產生的後續想法出現在 `vault/INBOX/`，下一輪 tick 被領取，且 `parent_id` 正確。
+- [x] 回灌有上限：pytest 驗證單輪超過 2 個、或深度超過 2 的回灌被丟棄並記錄。
+- [x] 高風險必停：pytest 驗證 high 任務停在 WAIT_HUMAN、產生 questions 檔、`human_touches` 在回答後為 1；同時另一張 low 任務照常前進。
+- [x] 風險不可降級：pytest 驗證 agent 回報 low 但規則判定 high 時，以 high 為準。
+- [x] VERIFY 不採信自述：pytest 讓 mock agent 宣稱通過但驗收指令實際失敗，任務退回 EXEC。
+- [x] 重試、預算、逾時、STOP 檔：pytest 各一案，皆進入 HALT 且 halt_reason 有值。
+- [x] 審查獨立：pytest 驗證 SPEC_REVIEW、REVIEW 的 session_id 與 PLAN、EXEC 的不同。
+- [x] 可中斷續跑：pytest 在任一狀態中途殺掉 runner，重跑 `legion tick` 後任務從原狀態繼續，不重複扣預算。
+- [x] Vault 匯出：pytest 驗證 `AI/tasks/<id>.md` 的 frontmatter 可解析且與 DB 一致；`儀表.base`、`流程.canvas` 為合法檔案。
+- [x] 紀錄文件完整：pytest 驗證結案任務的 `record.md` 具備 8 個固定章節，且每條驗收標準在第 5 章都有對應小節。
+- [x] 證據可追溯：腳本檢查 `record.md` 內每個證據編號都存在於證據清冊、對應檔案存在且 SHA-256 相符；每張圖都有圖號與圖說；結果寫入 `02_data/record_check.csv`。
+- [x] 敘述不得無憑據：腳本檢查第 5、6 章每個結論段落至少引用一個證據編號，違反者列出並使測試失敗。
+- [x] 證據不可被 agent 改寫：pytest 驗證書記官 session 對 `evidence/` 沒有寫入權，且 LEARN 前後證據檔雜湊不變。
+- [x] 圖確實產生：mock demo 的紀錄文件至少含 1 張終端輸出圖、1 張數據圖、1 張 Mermaid 圖，圖檔可開啟且非空白（檢查尺寸與像素變異）。
+- [x] 正式文件匯出：`legion export <id> --format docx` 與 `--format pdf` 產出檔案，含目錄與圖片；以程式讀回驗證章節數與圖片數，寫入 `02_data/export_check.csv`。
+- [x] 文件狀態：pytest 驗證未核可文件帶「草稿」標示，`approve-doc` 後才變更並留下核可紀錄。
+- [x] 安裝分級正確：pytest 以表列案例驗證分級器（venv 內 pip → 自動；winget 官方來源的使用者層級工具 → 自動＋通知；需管理員、遠端腳本直執、MCP／plugin／skill、非官方來源、未鎖版本 → 必須問）。
+- [x] 安裝清冊：pytest 驗證每次安裝都在 `02_data/install_ledger.csv` 留下完整欄位，且含可執行的移除指令。
+- [x] 安裝不逾越：pytest 驗證審查者與書記官 session 的工具白名單不含任何安裝指令；單任務超過安裝上限時轉 WAIT_HUMAN。
+- [x] mock 端到端：`python -m legion demo --mock` 跑完三張任務（low、high、會回灌的），結果寫入 `02_data/metrics.csv`（含每張的 human_touches、cost、耗時）。
 - [ ] 實戰 A（唯讀）：跑到 DONE；目標 repo 執行前後 `git status --porcelain` 與 `git rev-parse HEAD` 相同，寫入 `02_data/readonly_check.txt`。
 - [ ] 實戰 B（可寫）：跑到 DONE；`sandbox_repo` 的測試通過；worktree 以外沒有任何檔案被修改（以 git 狀態比對），寫入 `02_data/sandbox_check.txt`。
 - [ ] 自主性指標：兩個實戰任務的 `human_touches` 皆為 0，寫入 `02_data/autonomy.csv`。
-- [ ] 所有測試通過：`pytest -q`
-- [ ] 一鍵啟動可用：`scripts\start.bat`（啟動 DB、建表、建 vault 骨架、跑 mock demo）。
+- [x] 所有測試通過：`pytest -q`
+- [x] 一鍵啟動可用：`scripts\start.bat`（啟動 DB、建表、建 vault 骨架、跑 mock demo）。
 
 ## 可以自行決定
 - 套件選擇、檔案結構、各角色 prompt 內容、JSON Schema 細節。
