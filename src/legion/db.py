@@ -119,6 +119,16 @@ CREATE OR REPLACE TRIGGER facts_no_update_delete BEFORE UPDATE OR DELETE ON fact
     FOR EACH ROW EXECUTE FUNCTION facts_append_only();
 CREATE OR REPLACE TRIGGER facts_no_truncate BEFORE TRUNCATE ON facts
     FOR EACH STATEMENT EXECUTE FUNCTION facts_append_only();
+-- task_events 只追加（2026-12-12 David D-1 B，見 03_docs/design_facts_ext_20261212.md）：任務歷史不能再被改刪；
+-- 要清除外洩機密時由管理者在交易內暫停 trigger 處理並留紀錄。DROP SCHEMA（測試、demo、bench）不受影響
+CREATE OR REPLACE FUNCTION task_events_append_only() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+    RAISE EXCEPTION 'task_events 只追加：不允許 %（狀態變更請寫新事件）', TG_OP;
+END $$;
+CREATE OR REPLACE TRIGGER task_events_no_update_delete BEFORE UPDATE OR DELETE ON task_events
+    FOR EACH ROW EXECUTE FUNCTION task_events_append_only();
+CREATE OR REPLACE TRIGGER task_events_no_truncate BEFORE TRUNCATE ON task_events
+    FOR EACH STATEMENT EXECUTE FUNCTION task_events_append_only();
 """
 
 _TASK_JSON_FIELDS = {"risk_reasons", "accept_cmds", "plan", "meta"}
