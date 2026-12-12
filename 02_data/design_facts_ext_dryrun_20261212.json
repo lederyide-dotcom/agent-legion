@@ -1,0 +1,278 @@
+{
+  "generated_at": "2026-12-12T16:55:39+08:00",
+  "dsn_port": "55499",
+  "task_events": 232,
+  "tasks": 19,
+  "event_kinds": {
+    "transition": 167,
+    "created": 19,
+    "followup_held": 15,
+    "human_touch": 7,
+    "followup_dropped": 6,
+    "cleanup": 5,
+    "steer_decision": 3,
+    "mission": 2,
+    "model_escalated": 2,
+    "cancel_halted": 2,
+    "notify": 2,
+    "advisor_decision": 1,
+    "clarify_answered": 1
+  },
+  "ts_monotonic_by_id": true,
+  "plan_a": {
+    "facts": 186,
+    "by_kind": {
+      "assert": 19,
+      "revise": 167
+    },
+    "sha256": "e6fc0b50c6dc227cb19d3f77a647e9ff465eb69bd5f75eb9264fdcb2b36ca895",
+    "sha256_rerun_equal": true,
+    "check": {
+      "final_state_mismatch": [],
+      "step_mismatch": []
+    },
+    "skipped_events": 46,
+    "samples": [
+      {
+        "seq": 0,
+        "kind": "assert",
+        "key": "T-0006",
+        "body": {
+          "state": "INBOX",
+          "from": null,
+          "event_id": 1
+        },
+        "recorded_at": "2026-11-11T12:28:38.030528Z",
+        "source_ref": "task_events:1",
+        "valid_from": "2026-11-11T12:28:38.030528Z",
+        "valid_known": true,
+        "supersedes": null
+      },
+      {
+        "seq": 1,
+        "kind": "revise",
+        "key": "T-0006",
+        "body": {
+          "state": "PLAN",
+          "from": "INBOX",
+          "event_id": 2
+        },
+        "recorded_at": "2026-11-11T12:28:38.052540Z",
+        "source_ref": "task_events:2",
+        "valid_from": "2026-11-11T12:28:38.052540Z",
+        "valid_known": true,
+        "supersedes": 0
+      },
+      {
+        "seq": 2,
+        "kind": "revise",
+        "key": "T-0006",
+        "body": {
+          "state": "SPEC_REVIEW",
+          "from": "PLAN",
+          "event_id": 3
+        },
+        "recorded_at": "2026-11-11T12:29:18.438261Z",
+        "source_ref": "task_events:3",
+        "valid_from": "2026-11-11T12:29:18.438261Z",
+        "valid_known": true,
+        "supersedes": 1
+      },
+      {
+        "seq": 3,
+        "kind": "revise",
+        "key": "T-0006",
+        "body": {
+          "state": "PLAN",
+          "from": "SPEC_REVIEW",
+          "event_id": 4
+        },
+        "recorded_at": "2026-11-11T12:29:33.744810Z",
+        "source_ref": "task_events:4",
+        "valid_from": "2026-11-11T12:29:33.744810Z",
+        "valid_known": true,
+        "supersedes": 2
+      },
+      {
+        "seq": 4,
+        "kind": "revise",
+        "key": "T-0006",
+        "body": {
+          "state": "SPEC_REVIEW",
+          "from": "PLAN",
+          "event_id": 5
+        },
+        "recorded_at": "2026-11-11T12:30:09.820030Z",
+        "source_ref": "task_events:5",
+        "valid_from": "2026-11-11T12:30:09.820030Z",
+        "valid_known": true,
+        "supersedes": 3
+      }
+    ],
+    "temp_db": {
+      "inserted": 186,
+      "read_back": 186,
+      "hash_equal": true,
+      "update_blocked": "facts 只追加：不允許 UPDATE（更正請追加新事實）"
+    }
+  },
+  "plan_b": {
+    "facts": 232,
+    "by_kind": {
+      "assert": 232
+    },
+    "sha256": "4f5208e5b9200e11e5178bb11884550b1af95ae04fd1e3cd3e18801befdf7cb8",
+    "sha256_rerun_equal": true,
+    "samples": [
+      {
+        "seq": 0,
+        "kind": "assert",
+        "key": "T-0006#1",
+        "body": {
+          "task_id": "T-0006",
+          "event_id": 1,
+          "kind": "created",
+          "from_state": null,
+          "to_state": "INBOX",
+          "detail": "{\"title\": \"實戰 A：PipeAI_wmt 架構與測試缺口健檢\"}"
+        },
+        "recorded_at": "2026-11-11T12:28:38.030528Z",
+        "source_ref": "task_events:1",
+        "valid_from": "2026-11-11T12:28:38.030528Z",
+        "valid_known": true,
+        "supersedes": null
+      },
+      {
+        "seq": 1,
+        "kind": "assert",
+        "key": "T-0006#2",
+        "body": {
+          "task_id": "T-0006",
+          "event_id": 2,
+          "kind": "transition",
+          "from_state": "INBOX",
+          "to_state": "PLAN",
+          "detail": "{}"
+        },
+        "recorded_at": "2026-11-11T12:28:38.052540Z",
+        "source_ref": "task_events:2",
+        "valid_from": "2026-11-11T12:28:38.052540Z",
+        "valid_known": true,
+        "supersedes": null
+      },
+      {
+        "seq": 2,
+        "kind": "assert",
+        "key": "T-0006#3",
+        "body": {
+          "task_id": "T-0006",
+          "event_id": 3,
+          "kind": "transition",
+          "from_state": "PLAN",
+          "to_state": "SPEC_REVIEW",
+          "detail": "{\"risk\": \"high\"}"
+        },
+        "recorded_at": "2026-11-11T12:29:18.438261Z",
+        "source_ref": "task_events:3",
+        "valid_from": "2026-11-11T12:29:18.438261Z",
+        "valid_known": true,
+        "supersedes": null
+      },
+      {
+        "seq": 3,
+        "kind": "assert",
+        "key": "T-0006#4",
+        "body": {
+          "task_id": "T-0006",
+          "event_id": 4,
+          "kind": "transition",
+          "from_state": "SPEC_REVIEW",
+          "to_state": "PLAN",
+          "detail": "{\"findings\": [\"矛盾：目標寫「報告以文字產出（不寫檔）」，但驗收指令 `python -m legion.checks report \\\"D:/2…（截斷）"
+        },
+        "recorded_at": "2026-11-11T12:29:33.744810Z",
+        "source_ref": "task_events:4",
+        "valid_from": "2026-11-11T12:29:33.744810Z",
+        "valid_known": true,
+        "supersedes": null
+      },
+      {
+        "seq": 4,
+        "kind": "assert",
+        "key": "T-0006#5",
+        "body": {
+          "task_id": "T-0006",
+          "event_id": 5,
+          "kind": "transition",
+          "from_state": "PLAN",
+          "to_state": "SPEC_REVIEW",
+          "detail": "{\"risk\": \"high\"}"
+        },
+        "recorded_at": "2026-11-11T12:30:09.820030Z",
+        "source_ref": "task_events:5",
+        "valid_from": "2026-11-11T12:30:09.820030Z",
+        "valid_known": true,
+        "supersedes": null
+      }
+    ],
+    "temp_db": {
+      "inserted": 232,
+      "read_back": 232,
+      "hash_equal": true,
+      "update_blocked": "facts 只追加：不允許 UPDATE（更正請追加新事實）"
+    }
+  },
+  "expectation": {
+    "inbox_commits": 32,
+    "inbox_facts_now": 170,
+    "decided_D": 20,
+    "decided_with_prior_suggestion": 12,
+    "decided_without_prior_suggestion": [
+      "D13",
+      "D15",
+      "D16",
+      "D17",
+      "D18",
+      "D19",
+      "D20",
+      "D21"
+    ],
+    "suggestion_examples": {
+      "D10": {
+        "建議": "人做",
+        "建議記下": "2026-11-14T16:42:41+08:00",
+        "首次有執行結果": "2026-11-14T21:40:05+08:00"
+      },
+      "D11": {
+        "建議": "核准：只是跑指定測試、唯讀；白名單本身不改",
+        "建議記下": "2026-11-14T16:44:54+08:00",
+        "首次有執行結果": "2026-11-14T16:56:30+08:00"
+      },
+      "D12": {
+        "建議": "方案 A：程式碼 PolyForm Noncommercial 1.0.0＋文件 CC BY-NC-SA 4.0（可展示",
+        "建議記下": "2026-11-14T18:11:58+08:00",
+        "首次有執行結果": "2026-11-14T18:26:25+08:00"
+      }
+    },
+    "simulate": {
+      "column": {
+        "parse_failures": 0,
+        "new_facts": 21,
+        "by_kind": {
+          "section": 1,
+          "revise": 20
+        },
+        "restructure_delta": 20
+      },
+      "section": {
+        "parse_failures": 0,
+        "new_facts": 21,
+        "by_kind": {
+          "section": 1,
+          "assert": 20
+        },
+        "restructure_delta": 0
+      }
+    }
+  }
+}
