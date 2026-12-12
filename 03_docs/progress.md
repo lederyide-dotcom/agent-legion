@@ -169,3 +169,11 @@
 - 新規則：重工作前查資源並記入 verify、用 scratchpad\heavy.lock 與其他專案代理輪流、不動其他專案的容器／行程、大檔放 D 槽
 - 待 David：task_events 回填（寫入只追加的 facts 表無法撤回）、決策事實「當時預期」欄（資料定義）、legion/T-0023 是否 merge（自 12/01 晨報即列待 merge）
 - 下一步建議：每週額度用完時排程整段停擺且無通知 → 考慮降低手機同步頻率或在額度重置後補跑晨報（改排程屬對外介面，需 David 決定）；vault.json 已約 39 萬字，排程發布前讀檔成本漸增，可考慮只比對變更檔的雜湊
+
+## 2026-12-12 晚：事實帳延伸（D22／A26，David D-1 B、D-5 A、D-6 A）
+- 設計稿 `03_docs/design_facts_ext_20261212.md`（216708c → 752e322 → b08322b，經兩輪 code-reviewer）；試跑只在臨時容器，正式 facts 未寫入
+- task_events 只追加：`db.py` DDL 加 trigger（擋 UPDATE／DELETE／TRUNCATE），正式庫以 `legion init-db` 套用；要清除外洩機密時需管理者在交易內暫停 trigger 並留紀錄。demo schema 下次 start.bat 時自動套用
+- inbox 新節「決策預期對照」：E-D2～E-D21（12 事後補記、8 當時未記）＋E-D22（決定當下記下）。**之後每個 D 決策要在同一個 commit 追加 E-Dn**；只追加在各表末尾，避免其他列被記成搬移（本次 D22 先插錯位置使 D16 會被記一筆 move，已在 commit 前修正）
+- 驗證：全套 468 passed、facts 34/34、docs --check、時光回放新節換表 0（詳見 verify_20261212「追加：A26」）
+- 文件庫：vault.json 只在 D:\legion_design_tmp 產檔驗證、未發布、未 mark-published；由每小時排程發布
+- 待確認：正式庫有 2 個殘留測試 schema（test_d936ce757e、test_7186fe9a05），來源不明、未刪

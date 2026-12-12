@@ -40,7 +40,7 @@
 | D20 | 成品整併（選項窗 A／A／A／A）：收件匣頁併入文件庫、文件庫由排程自動發布、Obsidian 儀表＋計畫合成總覽、刪 2 個停用排程 | ✅ 2026-11-18 已實作（A23） | `02_data/verify_20261118.md` 第 3 節 |
 | D21 | 截然不同的架構觀念（2026-12-02 選項窗 A）：先導入雙時間事實帳（只追加、記「何時得知」與「何時成立」，inbox／計畫圖改為投影），不換執行引擎；第一步只從 git 歷史重建 inbox 並逐版本比對 | ✅ 2026-12-02 第一步通過（A24）；寫入資料庫與日期滑桿待下一步 | `02_data/verify_20261202.md` |
 | D16 | 「頂尖作法提案」做成技能（選項：A 做） | ✅ 2026-11-15 David 已上傳到 claude.ai（帳號技能 frontier-proposal-tw）；本 session 的技能清單要新開 session 才會出現 | `03_docs/skills/frontier-proposal-tw/SKILL.md` |
-| D22 | 事實帳延伸（2026-12-12 選項窗 D-1 B、D-5 A、D-6 A）：task_events 原表加只追加 trigger，不回填 facts；inbox 新增「決策預期對照」節，舊決策 12 個取當時建議欄標事後補記、8 個標當時未記，之後每個決策在同一個 commit 記下當時預期 | 實作中（A26） | `03_docs/design_facts_ext_20261212.md`；b08322b |
+| D22 | 事實帳延伸（2026-12-12 選項窗 D-1 B、D-5 A、D-6 A）：task_events 原表加只追加 trigger，不回填 facts；inbox 新增「決策預期對照」節，舊決策 12 個取當時建議欄標事後補記、8 個標當時未記，之後每個決策在同一個 commit 記下當時預期 | ✅ 2026-12-12 已實作（A26） | `03_docs/design_facts_ext_20261212.md`；b08322b |
 
 ## Claude Code 可自主做
 
@@ -71,7 +71,7 @@
 | A23 | 成品整併（D20）：收件匣頁停用、inbox 全表併入文件庫「總覽」；排程每小時有變更才發布文件庫（發布成功才記帳）；Obsidian 儀表＋計畫合成 `AI/總覽.md`；刪 2 個舊一次性排程 | ✅ 2026-11-18 | 375px 抽查 8 份文件無橫向捲動；CHANGED／漏發重發測試；排程實際發布待下一輪確認 | `02_data/verify_20261118.md` 第 3 節 |
 | A24 | 事實帳第一步（D21）：`python -m legion.facts` 從 inbox.md 的 git 歷史建出只追加事實（assert／revise／move／retract，記 commit 時間；成立時間一律標未知），`asof` 投影回表格 | ✅ 2026-12-02 | 29 個版本逐版還原 29/29、3 個日期抽查相同；6 項測試 | `02_data/verify_20261202.md`、`02_data/facts_spike_20261202.json` |
 | A25 | 事實帳第二步（D21，David「做第二步」）：`facts` 表只追加（trigger 擋改刪）、`legion facts --sync`、晨報每天追加；只讀 main；文件庫「時光回放」滑桿 | ✅ 2026-12-02 | 頁面 30 版逐格比對 0 不符、375px 無橫向捲動；並行 init 加鎖後 0/60；artifact 內 replaceState 未驗證（2026-12-12 後續：已於 2026-12-03 在 claude.ai 實測生效，見 `02_data/verify_20261203.md` 第 5 節） | `02_data/verify_20261202.md` 第 8 節 |
-| A26 | 事實帳延伸（D22）：task_events 只追加 trigger（擋 UPDATE／DELETE／TRUNCATE，套用正式庫）、inbox「決策預期對照」節（E-Dn） | 實作中 | 全套 pytest 通過；正式庫 task_events 套用前後 232 筆不變且改刪被擋；`legion facts` 逐版還原全數相同；`legion docs --check` 通過；時光回放新節換表 0 | （完成後填） |
+| A26 | 事實帳延伸（D22）：task_events 只追加 trigger（擋 UPDATE／DELETE／TRUNCATE，套用正式庫）、inbox「決策預期對照」節（E-Dn） | ✅ 2026-12-12 | 全套 pytest 通過；正式庫 task_events 套用前後 232 筆不變且改刪被擋；`legion facts` 逐版還原全數相同；`legion docs --check` 通過；時光回放新節換表 0 | `02_data/verify_20261212.md`「追加：A26」；49bf99b、87f255d、e6d2e63 |
 
 ## inbox_hold 分流建議（給 D7）
 

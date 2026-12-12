@@ -674,3 +674,9 @@ date,commit,metric,value,command
 2026-12-12T16:30:00+08:00,5ff7dd4,facts.db_count.legion,169,psql select count(*) from legion.facts
 2026-12-12T16:30:00+08:00,5ff7dd4,spec.criteria_reverified,23/27,02_data/verify_20261212.md 第 8 節
 2026-12-12T16:54:00+08:00,adc4f68,db.cold_start_healthy_sec,6.7,docker compose -p 202611_agent-legion up -d db
+2026-12-12T17:32:00+08:00,e6d2e63,pytest.passed,468,.venv\Scripts\python.exe -m pytest -q（380 s）
+2026-12-12T17:30:00+08:00,e6d2e63,facts.roundtrip_equal,34/34,legion facts --out 02_data/facts_20261212.json
+2026-12-12T17:30:00+08:00,e6d2e63,facts.derived_count.inbox,194,legion facts --out 02_data/facts_20261212.json
+2026-12-12T17:31:00+08:00,e6d2e63,timeline.new_section_retable,0,legion vault-json --out D:\legion_design_tmp\vault.json（最後 2 版 x 旗標數）
+2026-12-12T17:20:00+08:00,49bf99b,task_events.prod_count_before_after,232/232,psql count＋md5 前後相同（legion init-db 套用 trigger）
+2026-12-12T17:20:00+08:00,49bf99b,task_events.prod_mutation_blocked,3/3,psql 交易內 UPDATE／DELETE／TRUNCATE＋ROLLBACK
