@@ -134,6 +134,8 @@ scripts\start.bat
 
 `start.bat` 會依序：啟動 DB（compose 專案名稱固定取主 repo 資料夾名稱，所以在 git worktree 裡執行也會沿用同一個 DB；可用 `COMPOSE_PROJECT_NAME` 覆寫） → 建立 `.venv` 並安裝套件（第一次）→ 建表（`legion init-db`）→ 建 vault 骨架（`legion init-vault`）→ 跑一次**零成本**的 mock demo（3 個任務＋1 個回灌，示範正常完成、高風險攔下、回灌）。完成後用 Obsidian 開啟 `vault/` 資料夾。
 
+任務狀態紀錄 `task_events` 只追加（2026-12-12 起）：UPDATE／DELETE／TRUNCATE 由 trigger 擋下（`legion init-db` 冪等套用，`DROP SCHEMA` 不受影響）。若要清除不慎寫入的機密，由管理者在單一交易內暫停 trigger、處理該列、恢復 trigger，並在 `02_data/verify_*.md` 留紀錄。
+
 ## 設定
 
 所有路徑都是**相對於專案根目錄**，或由環境變數覆寫，程式裡沒有寫死個人環境的路徑。可設定的變數與預設值見 [.env.example](.env.example)。
