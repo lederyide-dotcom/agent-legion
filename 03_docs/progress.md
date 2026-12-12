@@ -158,3 +158,14 @@
 - 文件庫：vault.json 帶 `timeline`，頁面「時光回放」卡片 → `#asof-<n>`；驗證素材 `scripts/verify_timeline_page.py`＋`.js`
 - 證據：`02_data/verify_20261202.md` 第 8 節
 - 未做：決策事實的「當時預期」欄、task_events 回填；artifact 內 replaceState 未實測
+
+## 2026-12-12：排程核對＋spec 驗收逐條重跑（詳見 02_data/verify_20261212.md）
+- 排程：12/05 起晨報、手機同步大致正常；12/07–12/08 因帳號每週額度用完整段失敗（晨報缺 12/07、12/08 兩份），12/08 23:00 後自動恢復；12/10 08:00 未觸發、18:30 補跑。推播一律沒送出（Remote Control 沒開，D8）。無新 HALT／WAIT_HUMAN
+- 12/04 的新同步流程（db_list → .jsonl → phone-sync → db_write）排程已照跑（補驗通過）；db_write 實際寫回仍未驗證（期間 0 筆資料）
+- 補提交 11/21 找 repo 的排程產物（5ff7dd4）
+- 驗證：pytest 444 passed（12/04 的 mermaid／Edge 失敗不再出現）、start.bat exit 0（compose 先 dry-run 確認不重建 legion-db）、verify_artifacts 全 OK、bench 9/9、facts 31/31（DB 169 筆）
+- spec 27 條全部有證據；本輪重跑並勾選 23 條，#1（冷啟動 30 秒，要重啟 DB）與 #23–#25（實戰，要真實花費）只有 11/11 證據、未勾
+- inbox A25 補註 replaceState 已在 12/03 實測（明日晨報的事實帳會因此追加 1 筆改寫，屬正常）
+- 新規則：重工作前查資源並記入 verify、用 scratchpad\heavy.lock 與其他專案代理輪流、不動其他專案的容器／行程、大檔放 D 槽
+- 待 David：task_events 回填（寫入只追加的 facts 表無法撤回）、決策事實「當時預期」欄（資料定義）、legion/T-0023 是否 merge（自 12/01 晨報即列待 merge）
+- 下一步建議：每週額度用完時排程整段停擺且無通知 → 考慮降低手機同步頻率或在額度重置後補跑晨報（改排程屬對外介面，需 David 決定）；vault.json 已約 39 萬字，排程發布前讀檔成本漸增，可考慮只比對變更檔的雜湊
