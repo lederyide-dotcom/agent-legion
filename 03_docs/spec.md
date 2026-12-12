@@ -105,7 +105,7 @@
 - Web UI。
 
 ## 驗收標準（必須能自動驗證）
-- [ ] DB 可啟動：`docker compose up -d db` 後 30 秒內 healthy。
+- [x] DB 可啟動：`docker compose up -d db` 後 30 秒內 healthy。
 - [x] 完整閉環（mock）：pytest 驗證低風險任務 INBOX→DONE，`human_touches == 0`，`task_events` 每次轉移一筆。
 - [x] 回灌成立：pytest 驗證 LEARN 產生的後續想法出現在 `vault/INBOX/`，下一輪 tick 被領取，且 `parent_id` 正確。
 - [x] 回灌有上限：pytest 驗證單輪超過 2 個、或深度超過 2 的回灌被丟棄並記錄。
