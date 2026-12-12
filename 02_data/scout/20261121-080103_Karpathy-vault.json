@@ -1,0 +1,1152 @@
+{
+  "query": "Karpathy vault",
+  "weights": {
+    "activity": 0.2,
+    "maintenance": 0.2,
+    "people": 0.15,
+    "adoption": 0.15,
+    "momentum": 0.1,
+    "maturity": 0.2
+  },
+  "created": "2026-11-21T00:01:03+00:00",
+  "candidates": 28,
+  "stars_available": false,
+  "api_calls": 201,
+  "wall_s": 26.7,
+  "ranked": [
+    {
+      "metrics": {
+        "full_name": "tonydzi/second-brain-starter-kit",
+        "description": "A second brain for Claude Code and Codex that keeps receipts, following Karpathy's LLM Wiki pattern: the agent keeps your markdown vault. Skills as a plugin marketplace, opt-in memory over MCP, vault ",
+        "url": "https://github.com/tonydzi/second-brain-starter-kit",
+        "language": "Python",
+        "license": "MIT",
+        "archived": false,
+        "stars": 15,
+        "forks": 5,
+        "pushed_days": 0.9,
+        "commits_90d": 100,
+        "authors_90d": 4,
+        "releases_365d": 21,
+        "issue_closed_ratio": 0.333,
+        "issue_median_close_days": 0.6,
+        "pr_merged_ratio": 0.935,
+        "top_contributor_share": 0.869,
+        "stars_90d": null,
+        "health_pct": 100,
+        "has_ci": true,
+        "scorecard": null,
+        "missing": [
+          "stars_90d",
+          "scorecard"
+        ],
+        "error": null
+      },
+      "scores": {
+        "activity": 100.0,
+        "maintenance": 80.5,
+        "people": 50.6,
+        "adoption": 23.3,
+        "momentum": null,
+        "maturity": 100.0
+      },
+      "total": 74.6,
+      "rank": 1
+    },
+    {
+      "metrics": {
+        "full_name": "itsyuimorii/obsidian-gemma4-litert-wiki",
+        "description": "Run Gemma 4 E4B locally inside Obsidian via LiteRT-LM and WebGPU — private, offline, no API key, no Ollama, no server. Builds Andrej Karpathy's LLM wiki over your vault: cards, index, concept pages, t",
+        "url": "https://github.com/itsyuimorii/obsidian-gemma4-litert-wiki",
+        "language": "TypeScript",
+        "license": "GPL-3.0",
+        "archived": false,
+        "stars": 19,
+        "forks": 4,
+        "pushed_days": 2.5,
+        "commits_90d": 100,
+        "authors_90d": 2,
+        "releases_365d": 29,
+        "issue_closed_ratio": 0.98,
+        "issue_median_close_days": 0.6,
+        "pr_merged_ratio": 0.92,
+        "top_contributor_share": 0.985,
+        "stars_90d": null,
+        "health_pct": 85,
+        "has_ci": true,
+        "scorecard": null,
+        "missing": [
+          "stars_90d",
+          "scorecard"
+        ],
+        "error": null
+      },
+      "scores": {
+        "activity": 100.0,
+        "maintenance": 100.0,
+        "people": 14.0,
+        "adoption": 23.3,
+        "momentum": null,
+        "maturity": 95.0
+      },
+      "total": 71.8,
+      "rank": 2
+    },
+    {
+      "metrics": {
+        "full_name": "2233admin/obsidian-llm-wiki",
+        "description": "Your markdown vault, compiled into a 6-persona MCP team for Claude Code, Codex, OpenCode, and Gemini CLI. Headless-first. Cites, doesn't guess.",
+        "url": "https://github.com/2233admin/obsidian-llm-wiki",
+        "language": "TypeScript",
+        "license": "GPL-3.0",
+        "archived": false,
+        "stars": 38,
+        "forks": 12,
+        "pushed_days": 18.6,
+        "commits_90d": 55,
+        "authors_90d": 6,
+        "releases_365d": 15,
+        "issue_closed_ratio": 0.667,
+        "issue_median_close_days": 65.3,
+        "pr_merged_ratio": 0.5,
+        "top_contributor_share": 0.987,
+        "stars_90d": null,
+        "health_pct": 42,
+        "has_ci": true,
+        "scorecard": null,
+        "missing": [
+          "stars_90d",
+          "scorecard"
+        ],
+        "error": null
+      },
+      "scores": {
+        "activity": 95.7,
+        "maintenance": 73.7,
+        "people": 51.3,
+        "adoption": 32.0,
+        "momentum": null,
+        "maturity": 80.7
+      },
+      "total": 69.5,
+      "rank": 3
+    },
+    {
+      "metrics": {
+        "full_name": "vanillaflava/llm-wiki-skills",
+        "description": "Turn your markdown vault into a compounding knowledge wiki (Karpathy inspired). Six agent skills - knowledge grows with every conversation. Works with Obsidian, Logseq, etc. or just folders on your lo",
+        "url": "https://github.com/vanillaflava/llm-wiki-skills",
+        "language": null,
+        "license": "MIT",
+        "archived": false,
+        "stars": 73,
+        "forks": 9,
+        "pushed_days": 132.6,
+        "commits_90d": 0,
+        "authors_90d": 0,
+        "releases_365d": 5,
+        "issue_closed_ratio": 1.0,
+        "issue_median_close_days": 0.2,
+        "pr_merged_ratio": 0.8,
+        "top_contributor_share": 1.0,
+        "stars_90d": null,
+        "health_pct": 42,
+        "has_ci": true,
+        "scorecard": null,
+        "missing": [
+          "stars_90d",
+          "scorecard"
+        ],
+        "error": null
+      },
+      "scores": {
+        "activity": 56.5,
+        "maintenance": 100.0,
+        "people": 0.0,
+        "adoption": 33.4,
+        "momentum": null,
+        "maturity": 80.7
+      },
+      "total": 58.3,
+      "rank": 4
+    },
+    {
+      "metrics": {
+        "full_name": "nakielski/second-brain",
+        "description": "Interactive Bootstrap Manifest for AI-agent-driven Obsidian Second Brain vaults. Karpathy LLM Wiki pattern.",
+        "url": "https://github.com/nakielski/second-brain",
+        "language": null,
+        "license": "MIT",
+        "archived": false,
+        "stars": 10,
+        "forks": 0,
+        "pushed_days": 17.0,
+        "commits_90d": 4,
+        "authors_90d": 1,
+        "releases_365d": 0,
+        "issue_closed_ratio": null,
+        "issue_median_close_days": null,
+        "pr_merged_ratio": 1.0,
+        "top_contributor_share": 1.0,
+        "stars_90d": null,
+        "health_pct": 57,
+        "has_ci": false,
+        "scorecard": null,
+        "missing": [
+          "issue_closed_ratio",
+          "stars_90d",
+          "scorecard"
+        ],
+        "error": null
+      },
+      "scores": {
+        "activity": 45.0,
+        "maintenance": 100.0,
+        "people": 0.0,
+        "adoption": 11.1,
+        "momentum": null,
+        "maturity": 52.3
+      },
+      "total": 45.7,
+      "rank": 5
+    },
+    {
+      "metrics": {
+        "full_name": "s-gryt/memory-mason",
+        "description": "Memory Mason automatically captures AI conversations and turns them into structured notes inside your Obsidian vault, inspired by Karpathy’s LLM Wiki approach.",
+        "url": "https://github.com/s-gryt/memory-mason",
+        "language": "JavaScript",
+        "license": "MIT",
+        "archived": false,
+        "stars": 17,
+        "forks": 1,
+        "pushed_days": 132.9,
+        "commits_90d": 0,
+        "authors_90d": 0,
+        "releases_365d": 0,
+        "issue_closed_ratio": null,
+        "issue_median_close_days": null,
+        "pr_merged_ratio": null,
+        "top_contributor_share": 0.624,
+        "stars_90d": null,
+        "health_pct": 71,
+        "has_ci": true,
+        "scorecard": null,
+        "missing": [
+          "issue_closed_ratio",
+          "pr_merged_ratio",
+          "stars_90d",
+          "scorecard"
+        ],
+        "error": null
+      },
+      "scores": {
+        "activity": 23.1,
+        "maintenance": null,
+        "people": 37.6,
+        "adoption": 17.4,
+        "momentum": null,
+        "maturity": 90.3
+      },
+      "total": 44.2,
+      "rank": 6
+    },
+    {
+      "metrics": {
+        "full_name": "KHOAAI-HILL/llm-wiki-template",
+        "description": "AI-managed personal knowledge base using Karpathy LLM Wiki Pattern. Obsidian vault with automated workflows for ingestion, compilation, Q&A, and quality auditing.",
+        "url": "https://github.com/KHOAAI-HILL/llm-wiki-template",
+        "language": "Python",
+        "license": "MIT",
+        "archived": false,
+        "stars": 22,
+        "forks": 13,
+        "pushed_days": 119.7,
+        "commits_90d": 0,
+        "authors_90d": 0,
+        "releases_365d": 0,
+        "issue_closed_ratio": null,
+        "issue_median_close_days": null,
+        "pr_merged_ratio": 1.0,
+        "top_contributor_share": 1.0,
+        "stars_90d": null,
+        "health_pct": 42,
+        "has_ci": false,
+        "scorecard": null,
+        "missing": [
+          "issue_closed_ratio",
+          "stars_90d",
+          "scorecard"
+        ],
+        "error": null
+      },
+      "scores": {
+        "activity": 24.4,
+        "maintenance": 100.0,
+        "people": 0.0,
+        "adoption": 30.0,
+        "momentum": null,
+        "maturity": 47.3
+      },
+      "total": 43.2,
+      "rank": 7
+    },
+    {
+      "metrics": {
+        "full_name": "valx-vex/obsidian-legion",
+        "description": "Multi-agent task engine + LLM Wiki compiler (Karpathy pattern) for Obsidian vaults",
+        "url": "https://github.com/valx-vex/obsidian-legion",
+        "language": "Python",
+        "license": "Apache-2.0",
+        "archived": false,
+        "stars": 3,
+        "forks": 1,
+        "pushed_days": 131.5,
+        "commits_90d": 0,
+        "authors_90d": 0,
+        "releases_365d": 1,
+        "issue_closed_ratio": null,
+        "issue_median_close_days": null,
+        "pr_merged_ratio": null,
+        "top_contributor_share": 1.0,
+        "stars_90d": null,
+        "health_pct": 42,
+        "has_ci": true,
+        "scorecard": null,
+        "missing": [
+          "issue_closed_ratio",
+          "pr_merged_ratio",
+          "stars_90d",
+          "scorecard"
+        ],
+        "error": null
+      },
+      "scores": {
+        "activity": 56.6,
+        "maintenance": null,
+        "people": 0.0,
+        "adoption": 10.4,
+        "momentum": null,
+        "maturity": 80.7
+      },
+      "total": 41.5,
+      "rank": 8
+    },
+    {
+      "metrics": {
+        "full_name": "ngmeyer/librarian-mcp",
+        "description": "The Karpathy LLM Wiki pattern, productionized. MCP server that gives Claude a librarian for your Obsidian vault — graph traversal, auto-wikilinks, trigram search.",
+        "url": "https://github.com/ngmeyer/librarian-mcp",
+        "language": "Rust",
+        "license": "MIT",
+        "archived": false,
+        "stars": 38,
+        "forks": 3,
+        "pushed_days": 63.8,
+        "commits_90d": 0,
+        "authors_90d": 0,
+        "releases_365d": 3,
+        "issue_closed_ratio": 0.0,
+        "issue_median_close_days": null,
+        "pr_merged_ratio": null,
+        "top_contributor_share": 1.0,
+        "stars_90d": null,
+        "health_pct": 42,
+        "has_ci": true,
+        "scorecard": null,
+        "missing": [
+          "pr_merged_ratio",
+          "stars_90d",
+          "scorecard"
+        ],
+        "error": null
+      },
+      "scores": {
+        "activity": 63.3,
+        "maintenance": 0.0,
+        "people": 0.0,
+        "adoption": 25.1,
+        "momentum": null,
+        "maturity": 80.7
+      },
+      "total": 36.2,
+      "rank": 9
+    },
+    {
+      "metrics": {
+        "full_name": "markfive-proto/obsidian-brain-vault",
+        "description": "Brain Vault — the free, community-built Karpathy LLM-Wiki for Obsidian. CLI + MCP-ready. Claude Code skill pack included. obs + obs-mcp.",
+        "url": "https://github.com/markfive-proto/obsidian-brain-vault",
+        "language": "TypeScript",
+        "license": "MIT",
+        "archived": false,
+        "stars": 7,
+        "forks": 1,
+        "pushed_days": 135.9,
+        "commits_90d": 0,
+        "authors_90d": 0,
+        "releases_365d": 0,
+        "issue_closed_ratio": null,
+        "issue_median_close_days": null,
+        "pr_merged_ratio": 0.571,
+        "top_contributor_share": 1.0,
+        "stars_90d": null,
+        "health_pct": 42,
+        "has_ci": false,
+        "scorecard": null,
+        "missing": [
+          "issue_closed_ratio",
+          "stars_90d",
+          "scorecard"
+        ],
+        "error": null
+      },
+      "scores": {
+        "activity": 22.8,
+        "maintenance": 81.6,
+        "people": 0.0,
+        "adoption": 13.6,
+        "momentum": null,
+        "maturity": 47.3
+      },
+      "total": 36.0,
+      "rank": 10
+    },
+    {
+      "metrics": {
+        "full_name": "elonwoo-02/ReadR",
+        "description": "ReadR is an Obsidian vault template that organizes academic papers through a four-layer architecture: sources → library → annotations → reviews. Built for Obsidian, inspired by Karpathy's llm-wiki.",
+        "url": "https://github.com/elonwoo-02/ReadR",
+        "language": "PowerShell",
+        "license": "MIT",
+        "archived": false,
+        "stars": 16,
+        "forks": 1,
+        "pushed_days": 93.3,
+        "commits_90d": 0,
+        "authors_90d": 0,
+        "releases_365d": 4,
+        "issue_closed_ratio": null,
+        "issue_median_close_days": null,
+        "pr_merged_ratio": null,
+        "top_contributor_share": 1.0,
+        "stars_90d": null,
+        "health_pct": 42,
+        "has_ci": false,
+        "scorecard": null,
+        "missing": [
+          "issue_closed_ratio",
+          "pr_merged_ratio",
+          "stars_90d",
+          "scorecard"
+        ],
+        "error": null
+      },
+      "scores": {
+        "activity": 60.4,
+        "maintenance": null,
+        "people": 0.0,
+        "adoption": 17.1,
+        "momentum": null,
+        "maturity": 47.3
+      },
+      "total": 34.4,
+      "rank": 11
+    },
+    {
+      "metrics": {
+        "full_name": "ernestolee13/para-knowledge-base",
+        "description": "LLM Knowledge Base for PARA-structured Obsidian vaults — Karpathy's llm-wiki pattern as a Claude Code plugin",
+        "url": "https://github.com/ernestolee13/para-knowledge-base",
+        "language": "Python",
+        "license": "MIT",
+        "archived": false,
+        "stars": 21,
+        "forks": 1,
+        "pushed_days": 11.7,
+        "commits_90d": 8,
+        "authors_90d": 1,
+        "releases_365d": 0,
+        "issue_closed_ratio": null,
+        "issue_median_close_days": null,
+        "pr_merged_ratio": null,
+        "top_contributor_share": 1.0,
+        "stars_90d": null,
+        "health_pct": 42,
+        "has_ci": false,
+        "scorecard": null,
+        "missing": [
+          "issue_closed_ratio",
+          "pr_merged_ratio",
+          "stars_90d",
+          "scorecard"
+        ],
+        "error": null
+      },
+      "scores": {
+        "activity": 49.2,
+        "maintenance": null,
+        "people": 0.0,
+        "adoption": 18.4,
+        "momentum": null,
+        "maturity": 47.3
+      },
+      "total": 31.5,
+      "rank": 12
+    },
+    {
+      "metrics": {
+        "full_name": "daniel8824-del/claude-wiki-verbs",
+        "description": "9-verb knowledge engine for Obsidian vaults — Karpathy LLM Wiki pattern. Works with Claude Code, Antigravity, Codex, Gemini CLI, Cursor via symlink distribution.",
+        "url": "https://github.com/daniel8824-del/claude-wiki-verbs",
+        "language": "Shell",
+        "license": "MIT",
+        "archived": false,
+        "stars": 4,
+        "forks": 0,
+        "pushed_days": 212.1,
+        "commits_90d": 0,
+        "authors_90d": 0,
+        "releases_365d": 1,
+        "issue_closed_ratio": null,
+        "issue_median_close_days": null,
+        "pr_merged_ratio": null,
+        "top_contributor_share": 1.0,
+        "stars_90d": null,
+        "health_pct": 42,
+        "has_ci": false,
+        "scorecard": null,
+        "missing": [
+          "issue_closed_ratio",
+          "pr_merged_ratio",
+          "stars_90d",
+          "scorecard"
+        ],
+        "error": null
+      },
+      "scores": {
+        "activity": 48.5,
+        "maintenance": null,
+        "people": 0.0,
+        "adoption": 7.5,
+        "momentum": null,
+        "maturity": 47.3
+      },
+      "total": 29.0,
+      "rank": 13
+    },
+    {
+      "metrics": {
+        "full_name": "MastPeace/residency-vault",
+        "description": "for residency karpathy vault",
+        "url": "https://github.com/MastPeace/residency-vault",
+        "language": "Python",
+        "license": null,
+        "archived": false,
+        "stars": 0,
+        "forks": 0,
+        "pushed_days": 4.9,
+        "commits_90d": 100,
+        "authors_90d": 1,
+        "releases_365d": 0,
+        "issue_closed_ratio": null,
+        "issue_median_close_days": null,
+        "pr_merged_ratio": null,
+        "top_contributor_share": 1.0,
+        "stars_90d": 0,
+        "health_pct": 42,
+        "has_ci": true,
+        "scorecard": null,
+        "missing": [
+          "issue_closed_ratio",
+          "pr_merged_ratio",
+          "scorecard"
+        ],
+        "error": null
+      },
+      "scores": {
+        "activity": 66.7,
+        "maintenance": null,
+        "people": 0.0,
+        "adoption": 0.0,
+        "momentum": 0.0,
+        "maturity": 47.3
+      },
+      "total": 28.5,
+      "rank": 14
+    },
+    {
+      "metrics": {
+        "full_name": "jihong-park/llm-wiki-skill",
+        "description": "Claude skill for building Karpathy-style LLM Wikis (self-documenting CLAUDE.md knowledge vaults)",
+        "url": "https://github.com/jihong-park/llm-wiki-skill",
+        "language": null,
+        "license": "MIT",
+        "archived": false,
+        "stars": 3,
+        "forks": 0,
+        "pushed_days": 169.0,
+        "commits_90d": 0,
+        "authors_90d": 0,
+        "releases_365d": 0,
+        "issue_closed_ratio": null,
+        "issue_median_close_days": null,
+        "pr_merged_ratio": null,
+        "top_contributor_share": 0.667,
+        "stars_90d": null,
+        "health_pct": 42,
+        "has_ci": false,
+        "scorecard": null,
+        "missing": [
+          "issue_closed_ratio",
+          "pr_merged_ratio",
+          "stars_90d",
+          "scorecard"
+        ],
+        "error": null
+      },
+      "scores": {
+        "activity": 19.5,
+        "maintenance": null,
+        "people": 33.3,
+        "adoption": 6.4,
+        "momentum": null,
+        "maturity": 47.3
+      },
+      "total": 27.6,
+      "rank": 15
+    },
+    {
+      "metrics": {
+        "full_name": "meydeey/obsidian-god-mode-claude-code",
+        "description": "Transforme Claude Code en générateur autonome de knowledge vault Obsidian. Pattern Karpathy. Par LE LABO IA.",
+        "url": "https://github.com/meydeey/obsidian-god-mode-claude-code",
+        "language": null,
+        "license": "MIT",
+        "archived": false,
+        "stars": 41,
+        "forks": 16,
+        "pushed_days": 214.4,
+        "commits_90d": 0,
+        "authors_90d": 0,
+        "releases_365d": 0,
+        "issue_closed_ratio": null,
+        "issue_median_close_days": null,
+        "pr_merged_ratio": null,
+        "top_contributor_share": 1.0,
+        "stars_90d": null,
+        "health_pct": 42,
+        "has_ci": false,
+        "scorecard": null,
+        "missing": [
+          "issue_closed_ratio",
+          "pr_merged_ratio",
+          "stars_90d",
+          "scorecard"
+        ],
+        "error": null
+      },
+      "scores": {
+        "activity": 15.0,
+        "maintenance": null,
+        "people": 0.0,
+        "adoption": 33.9,
+        "momentum": null,
+        "maturity": 47.3
+      },
+      "total": 25.1,
+      "rank": 16
+    },
+    {
+      "metrics": {
+        "full_name": "Ivy-Chen1999/llm-wiki-kit",
+        "description": "Clone-and-go agent skills + a starter Obsidian vault for an AI-maintained personal wiki. Based on Karpathy's LLM Wiki pattern.",
+        "url": "https://github.com/Ivy-Chen1999/llm-wiki-kit",
+        "language": "Shell",
+        "license": "MIT",
+        "archived": false,
+        "stars": 20,
+        "forks": 0,
+        "pushed_days": 136.7,
+        "commits_90d": 0,
+        "authors_90d": 0,
+        "releases_365d": 0,
+        "issue_closed_ratio": null,
+        "issue_median_close_days": null,
+        "pr_merged_ratio": null,
+        "top_contributor_share": 1.0,
+        "stars_90d": null,
+        "health_pct": 42,
+        "has_ci": false,
+        "scorecard": null,
+        "missing": [
+          "issue_closed_ratio",
+          "pr_merged_ratio",
+          "stars_90d",
+          "scorecard"
+        ],
+        "error": null
+      },
+      "scores": {
+        "activity": 22.7,
+        "maintenance": null,
+        "people": 0.0,
+        "adoption": 14.1,
+        "momentum": null,
+        "maturity": 47.3
+      },
+      "total": 23.0,
+      "rank": 17
+    },
+    {
+      "metrics": {
+        "full_name": "liuly66/wiki-init-skill",
+        "description": "从零搭建 Karpathy LLM Wiki 三层架构项目骨架，一次性操作。 - 用户说\"初始化 wiki\"、\"新建 wiki 项目\"、\"搭建 wiki 骨架\" - 用户指定新空目录要变成 wiki 项目 - 用户提供 Obsidian vault 路径要求初始化",
+        "url": "https://github.com/liuly66/wiki-init-skill",
+        "language": null,
+        "license": null,
+        "archived": false,
+        "stars": 4,
+        "forks": 0,
+        "pushed_days": 108.7,
+        "commits_90d": 0,
+        "authors_90d": 0,
+        "releases_365d": 0,
+        "issue_closed_ratio": null,
+        "issue_median_close_days": null,
+        "pr_merged_ratio": null,
+        "top_contributor_share": 0.5,
+        "stars_90d": null,
+        "health_pct": 28,
+        "has_ci": false,
+        "scorecard": null,
+        "missing": [
+          "issue_closed_ratio",
+          "pr_merged_ratio",
+          "stars_90d",
+          "scorecard"
+        ],
+        "error": null
+      },
+      "scores": {
+        "activity": 25.5,
+        "maintenance": null,
+        "people": 50.0,
+        "adoption": 7.5,
+        "momentum": null,
+        "maturity": 9.3
+      },
+      "total": 22.3,
+      "rank": 18
+    },
+    {
+      "metrics": {
+        "full_name": "MykytaMorachovEpam/obsidian-wiki",
+        "description": "Insired by @karpathy . A personal knowledge base maintained by an LLM agent inside an Obsidian vault. Instead of retrieving from raw documents on every question (like traditional RAG), the LLM increme",
+        "url": "https://github.com/MykytaMorachovEpam/obsidian-wiki",
+        "language": null,
+        "license": "MIT",
+        "archived": false,
+        "stars": 11,
+        "forks": 3,
+        "pushed_days": 211.7,
+        "commits_90d": 0,
+        "authors_90d": 0,
+        "releases_365d": 0,
+        "issue_closed_ratio": null,
+        "issue_median_close_days": null,
+        "pr_merged_ratio": null,
+        "top_contributor_share": 1.0,
+        "stars_90d": null,
+        "health_pct": 42,
+        "has_ci": false,
+        "scorecard": null,
+        "missing": [
+          "issue_closed_ratio",
+          "pr_merged_ratio",
+          "stars_90d",
+          "scorecard"
+        ],
+        "error": null
+      },
+      "scores": {
+        "activity": 15.3,
+        "maintenance": null,
+        "people": 0.0,
+        "adoption": 19.6,
+        "momentum": null,
+        "maturity": 47.3
+      },
+      "total": 22.1,
+      "rank": 19
+    },
+    {
+      "metrics": {
+        "full_name": "gyeorye/pdca-llm-wiki",
+        "description": "Obsidian vault + Claude Code agent that ingests raw notes, compiles a self-organized wiki, and runs weekly/monthly PDCA   retrospectives. An instantiation of Karpathy's LLM Wiki pattern.",
+        "url": "https://github.com/gyeorye/pdca-llm-wiki",
+        "language": null,
+        "license": "MIT",
+        "archived": false,
+        "stars": 8,
+        "forks": 1,
+        "pushed_days": 192.5,
+        "commits_90d": 0,
+        "authors_90d": 0,
+        "releases_365d": 0,
+        "issue_closed_ratio": null,
+        "issue_median_close_days": null,
+        "pr_merged_ratio": null,
+        "top_contributor_share": 1.0,
+        "stars_90d": null,
+        "health_pct": 42,
+        "has_ci": false,
+        "scorecard": null,
+        "missing": [
+          "issue_closed_ratio",
+          "pr_merged_ratio",
+          "stars_90d",
+          "scorecard"
+        ],
+        "error": null
+      },
+      "scores": {
+        "activity": 17.2,
+        "maintenance": null,
+        "people": 0.0,
+        "adoption": 14.2,
+        "momentum": null,
+        "maturity": 47.3
+      },
+      "total": 21.5,
+      "rank": 20
+    },
+    {
+      "metrics": {
+        "full_name": "ktnCodes/ideaverse-os",
+        "description": "Bootstrap a position-addressed, LLM-agnostic knowledge vault. Karpathy's wiki pattern with conversational ingestion baked in.",
+        "url": "https://github.com/ktnCodes/ideaverse-os",
+        "language": "JavaScript",
+        "license": "MIT",
+        "archived": false,
+        "stars": 5,
+        "forks": 0,
+        "pushed_days": 196.1,
+        "commits_90d": 0,
+        "authors_90d": 0,
+        "releases_365d": 0,
+        "issue_closed_ratio": null,
+        "issue_median_close_days": null,
+        "pr_merged_ratio": null,
+        "top_contributor_share": 1.0,
+        "stars_90d": null,
+        "health_pct": 57,
+        "has_ci": false,
+        "scorecard": null,
+        "missing": [
+          "issue_closed_ratio",
+          "pr_merged_ratio",
+          "stars_90d",
+          "scorecard"
+        ],
+        "error": null
+      },
+      "scores": {
+        "activity": 16.8,
+        "maintenance": null,
+        "people": 0.0,
+        "adoption": 8.3,
+        "momentum": null,
+        "maturity": 52.3
+      },
+      "total": 21.5,
+      "rank": 21
+    },
+    {
+      "metrics": {
+        "full_name": "walidboulanouar/vault-organizer",
+        "description": "Clean up, organize and index any markdown knowledge base (Obsidian/PARA) with Karpathy's 3-layer LLM-wiki method. Works as an AI agent skill or standalone Python.",
+        "url": "https://github.com/walidboulanouar/vault-organizer",
+        "language": "Python",
+        "license": "MIT",
+        "archived": false,
+        "stars": 3,
+        "forks": 0,
+        "pushed_days": 154.6,
+        "commits_90d": 0,
+        "authors_90d": 0,
+        "releases_365d": 0,
+        "issue_closed_ratio": null,
+        "issue_median_close_days": null,
+        "pr_merged_ratio": null,
+        "top_contributor_share": 1.0,
+        "stars_90d": null,
+        "health_pct": 42,
+        "has_ci": false,
+        "scorecard": null,
+        "missing": [
+          "issue_closed_ratio",
+          "pr_merged_ratio",
+          "stars_90d",
+          "scorecard"
+        ],
+        "error": null
+      },
+      "scores": {
+        "activity": 20.9,
+        "maintenance": null,
+        "people": 0.0,
+        "adoption": 6.4,
+        "momentum": null,
+        "maturity": 47.3
+      },
+      "total": 20.9,
+      "rank": 22
+    },
+    {
+      "metrics": {
+        "full_name": "Howie126313/obsidian-vault-kit",
+        "description": "Claude Code plugin for full-lifecycle Obsidian knowledge management — vault lint, Karpathy-style query, Ebbinghaus spaced repetition, article ingestion, and GitHub sync.",
+        "url": "https://github.com/Howie126313/obsidian-vault-kit",
+        "language": "Python",
+        "license": "Apache-2.0",
+        "archived": false,
+        "stars": 3,
+        "forks": 0,
+        "pushed_days": 221.3,
+        "commits_90d": 0,
+        "authors_90d": 0,
+        "releases_365d": 0,
+        "issue_closed_ratio": null,
+        "issue_median_close_days": null,
+        "pr_merged_ratio": null,
+        "top_contributor_share": 1.0,
+        "stars_90d": null,
+        "health_pct": 42,
+        "has_ci": false,
+        "scorecard": null,
+        "missing": [
+          "issue_closed_ratio",
+          "pr_merged_ratio",
+          "stars_90d",
+          "scorecard"
+        ],
+        "error": null
+      },
+      "scores": {
+        "activity": 14.3,
+        "maintenance": null,
+        "people": 0.0,
+        "adoption": 6.4,
+        "momentum": null,
+        "maturity": 47.3
+      },
+      "total": 19.0,
+      "rank": 23
+    },
+    {
+      "metrics": {
+        "full_name": "chenxiaojie92/kk-vault",
+        "description": "LLM-compiled personal research knowledge base. Inspired by Karpathy's llm-wiki gist. Engineered for Antigravity agent.",
+        "url": "https://github.com/chenxiaojie92/kk-vault",
+        "language": null,
+        "license": "MIT",
+        "archived": false,
+        "stars": 0,
+        "forks": 3,
+        "pushed_days": 229.5,
+        "commits_90d": 0,
+        "authors_90d": 0,
+        "releases_365d": 0,
+        "issue_closed_ratio": null,
+        "issue_median_close_days": null,
+        "pr_merged_ratio": null,
+        "top_contributor_share": 1.0,
+        "stars_90d": 0,
+        "health_pct": 42,
+        "has_ci": false,
+        "scorecard": null,
+        "missing": [
+          "issue_closed_ratio",
+          "pr_merged_ratio",
+          "scorecard"
+        ],
+        "error": null
+      },
+      "scores": {
+        "activity": 13.5,
+        "maintenance": null,
+        "people": 0.0,
+        "adoption": 8.2,
+        "momentum": 0.0,
+        "maturity": 47.3
+      },
+      "total": 16.7,
+      "rank": 24
+    },
+    {
+      "metrics": {
+        "full_name": "jason-effi-lab/karpathy-llm-wiki-vault",
+        "description": "基于 Karpathy LLM Wiki 理念构建的 SKILL 和 Obsidian 知识库，将碎片信息整理为结构化、互联的知识网络。",
+        "url": "https://github.com/jason-effi-lab/karpathy-llm-wiki-vault",
+        "language": null,
+        "license": null,
+        "archived": false,
+        "stars": 744,
+        "forks": 228,
+        "pushed_days": 221.5,
+        "commits_90d": 0,
+        "authors_90d": 0,
+        "releases_365d": 0,
+        "issue_closed_ratio": null,
+        "issue_median_close_days": null,
+        "pr_merged_ratio": 0.0,
+        "top_contributor_share": 1.0,
+        "stars_90d": null,
+        "health_pct": 28,
+        "has_ci": false,
+        "scorecard": null,
+        "missing": [
+          "issue_closed_ratio",
+          "stars_90d",
+          "scorecard"
+        ],
+        "error": null
+      },
+      "scores": {
+        "activity": 14.3,
+        "maintenance": 0.0,
+        "people": 0.0,
+        "adoption": 62.5,
+        "momentum": null,
+        "maturity": 9.3
+      },
+      "total": 15.7,
+      "rank": 25
+    },
+    {
+      "metrics": {
+        "full_name": "joshpocock/karpathy-obsidian-vault",
+        "description": "",
+        "url": "https://github.com/joshpocock/karpathy-obsidian-vault",
+        "language": null,
+        "license": null,
+        "archived": false,
+        "stars": 61,
+        "forks": 14,
+        "pushed_days": 228.6,
+        "commits_90d": 0,
+        "authors_90d": 0,
+        "releases_365d": 0,
+        "issue_closed_ratio": null,
+        "issue_median_close_days": null,
+        "pr_merged_ratio": null,
+        "top_contributor_share": 1.0,
+        "stars_90d": null,
+        "health_pct": 14,
+        "has_ci": false,
+        "scorecard": null,
+        "missing": [
+          "issue_closed_ratio",
+          "pr_merged_ratio",
+          "stars_90d",
+          "scorecard"
+        ],
+        "error": null
+      },
+      "scores": {
+        "activity": 13.6,
+        "maintenance": null,
+        "people": 0.0,
+        "adoption": 35.0,
+        "momentum": null,
+        "maturity": 4.7
+      },
+      "total": 12.7,
+      "rank": 26
+    },
+    {
+      "metrics": {
+        "full_name": "AI-Ninjas-Dojo/obsidian-ai-vault",
+        "description": "Szablon vault'a Obsidian do budowania baz wiedzy z AI (Claude Code). Wzorowany na LLM Wiki Karpathy'ego z rozszerzeniami z praktyki.",
+        "url": "https://github.com/AI-Ninjas-Dojo/obsidian-ai-vault",
+        "language": null,
+        "license": null,
+        "archived": false,
+        "stars": 5,
+        "forks": 4,
+        "pushed_days": 218.4,
+        "commits_90d": 0,
+        "authors_90d": 0,
+        "releases_365d": 0,
+        "issue_closed_ratio": null,
+        "issue_median_close_days": null,
+        "pr_merged_ratio": null,
+        "top_contributor_share": 1.0,
+        "stars_90d": null,
+        "health_pct": 37,
+        "has_ci": false,
+        "scorecard": null,
+        "missing": [
+          "issue_closed_ratio",
+          "pr_merged_ratio",
+          "stars_90d",
+          "scorecard"
+        ],
+        "error": null
+      },
+      "scores": {
+        "activity": 14.6,
+        "maintenance": null,
+        "people": 0.0,
+        "adoption": 17.8,
+        "momentum": null,
+        "maturity": 12.3
+      },
+      "total": 11.5,
+      "rank": 27
+    },
+    {
+      "metrics": {
+        "full_name": "auricIecu/vault-karpathy",
+        "description": "Segundo cerebro / vault método Karpathy",
+        "url": "https://github.com/auricIecu/vault-karpathy",
+        "language": "Shell",
+        "license": null,
+        "archived": false,
+        "stars": 0,
+        "forks": 0,
+        "pushed_days": 162.1,
+        "commits_90d": 0,
+        "authors_90d": 0,
+        "releases_365d": 0,
+        "issue_closed_ratio": null,
+        "issue_median_close_days": null,
+        "pr_merged_ratio": null,
+        "top_contributor_share": 0.938,
+        "stars_90d": 0,
+        "health_pct": 28,
+        "has_ci": false,
+        "scorecard": null,
+        "missing": [
+          "issue_closed_ratio",
+          "pr_merged_ratio",
+          "scorecard"
+        ],
+        "error": null
+      },
+      "scores": {
+        "activity": 20.2,
+        "maintenance": null,
+        "people": 6.2,
+        "adoption": 0.0,
+        "momentum": 0.0,
+        "maturity": 9.3
+      },
+      "total": 8.5,
+      "rank": 28
+    }
+  ],
+  "json_path": "D:\\202611_agent-legion\\02_data\\scout\\20261121-080103_Karpathy-vault.json",
+  "md_path": "D:\\202611_agent-legion\\vault\\AI\\scout\\20261121-080103_Karpathy-vault.md"
+}
