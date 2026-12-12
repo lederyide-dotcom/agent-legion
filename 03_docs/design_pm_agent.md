@@ -117,13 +117,14 @@
 ### 3.2 派工說明範本（PM 層，包在 dev-orchestrator-tw 派工單外面）
 
 ```
-任務：<專案代號>/<項目編號> <一句話>（回覆用繁體中文）
+任務：<專案代號>/<項目編號> <一句話>（回覆用繁體中文；這個編號就是帳本的 item_id）
+輪次：<round_id>
 repo（絕對路徑）：<D:\...>；分支／worktree：<名稱>
 第一步必做：執行 `git -C <repo 絕對路徑> rev-parse --show-toplevel` 與 `git -C <repo> branch --show-current`，
   兩者和上面不符就停下回報，不要開始改檔。
 其餘照 dev-orchestrator-tw「派工單」格式：只能改／不可動／驗收／完成後／卡關。
 路徑規則：寫檔用 Write／Edit；PowerShell 的 [IO.File] 一律絕對路徑（相對路徑會解析到程序工作目錄，不是 Set-Location 的位置）。
-重工作：開始前 `legion pm resources`，再 `legion pm lock acquire --owner <你的代號> --task <項目編號>`；結束立刻 release。
+重工作：先設環境變數 `LEGION_HEAVY_LOCK=<PM 提供的鎖檔絕對路徑>`，再 `legion pm resources`、`legion pm lock acquire --owner <你的代號> --task <項目編號> --round <round_id>`；結束立刻 `legion pm lock release --owner <你的代號> --round <round_id>`。
 回報格式（PM 會照著重跑，寫不出來就算未完成）：
   claims:
     - cmd: <PM 可直接重跑的指令，絕對路徑>
@@ -188,7 +189,7 @@ repo（絕對路徑）：<D:\...>；分支／worktree：<名稱>
 
 - 路徑：`C:\Users\User\AppData\Local\Temp\claude\s\618788463740\scratchpad\heavy.lock`（目前各專案代理共用的位置）。
 - 目前用法（12/12 起）：重工作前建檔、跑完刪檔；內容格式沒有統一。
-- PM 的工具 `legion pm lock`（路徑一律由環境變數 `LEGION_HEAVY_LOCK` 提供，程式內**不寫預設值**、未設定就報錯：repo 有公開規劃，本機暫存路徑不進版控；PM 技能在呼叫時設定這個變數）：
+- PM 的工具 `legion pm lock`（路徑一律由環境變數 `LEGION_HEAVY_LOCK` 提供，程式內**不寫預設值**、未設定就報錯：repo 有公開規劃，本機暫存路徑不進版控；PM 技能在自己呼叫時設定這個變數，並在派工說明裡把路徑交給子代理）：
   - 取鎖用「不存在才建立」的原子操作（`O_CREAT|O_EXCL`），內容寫 JSON：`owner`、`project`、`task`、`pid`、`acquired_at`、`ttl_min`（預設 90）。
   - 讀到**非 JSON 內容**（別的代理手寫的）也視為「有人持鎖」，用檔案修改時間算年齡。
   - 超過 TTL 的鎖**不自動搶**；要加 `--steal-stale` 才會搶，並寫事件 `lock_steal`（含原持有者內容）。
@@ -230,10 +231,10 @@ repo（絕對路徑）：<D:\...>；分支／worktree：<名稱>
 | 指標 | 定義（怎麼算） | 資料來源 |
 |---|---|---|
 | 每週打擾 David 次數 | 該週有 `ask` 事件的**不同 `round_id` 數**（一輪的請示是一次彙整，算一次）＋ Legion 該週 `task_events.kind='human_touch'` 筆數中**不是**由 PM 請示帶出的（`ask` 的 `legion_task_ids` 列到的任務除外，避免重複算）。另列「請示項數」供參考 | `pm_events.kind='ask'`；`task_events` |
-| 一次通過驗收比例 | 分母：該週有 `close` 事件的 `item_id`。分子：其中最早一筆 `verify` 的 `result='pass'`，且最早一筆 `review` 的 `must_fix=0` 的項目。沒有 `review` 的項目算不通過（流程要求一定審查） | `verify`、`review`、`close` |
+| 一次通過驗收比例 | 分母：該週 `close(outcome=done)` 的 `item_id`（放棄的另計）。分子：其中最早一筆 `verify` 的 `result='pass'`，且最早一筆 `review` 的 `must_fix=0` 的項目。沒有 `review` 的項目算不通過（流程要求一定審查） | `verify`、`review`、`close` |
 | 核對後推翻子代理報告比例 | 分母：該週所有 `verify` 事件（每筆都必須帶 `claimed_pass`）中 `claimed_pass=true` 者。分子：其中 `overturned=true` 者 | `pm_events.kind='verify'` |
 | 等人平均時間 | 該週**有回覆**的請示：`answer.answered_at − ask.ts`（小時）取平均；`answered_at` 是 David 實際回覆的時間，不是 PM 入帳時間。另列「截至週末仍未回覆數與最久天數」 | `ask`／`answer` 以 `ask_item_id` 配對 |
-| 每個驗收項花費 | 項目算在 `close` 那一週；把該 `item_id` 所有 `dispatch`／`verify`／`review` 事件的 `tokens`、`duration_s`、`cost_usd` **加總**（不是首尾牆鐘時間），報中位數與最大值；沒有 `close` 的項目不計入，另列「進行中項數」 | `dispatch`／`verify`／`review`；美元另對 `cost_ledger.csv` |
+| 每個驗收項花費 | 項目算在 `close` 那一週；把該 `item_id` 所有 `dispatch`／`verify`／`review` 事件的 `tokens`、`duration_s`、`cost_usd` **加總**（不是首尾牆鐘時間），報中位數與最大值；某欄全缺值的項目不計入該欄（訂閱制子代理沒有美元）；沒有 `close` 的項目不計入，另列「進行中項數」 | `dispatch`／`verify`／`review` |
 
 已知限制（不確定處照實寫）：Claude Code 子代理的用量從 Agent 工具結果取得 token 與耗時，換算美元不可靠，所以「花費」以 token 與耗時為主；這點第一階段實作時要先確認 Agent 工具結果實際有哪些欄位，查不到的欄位記空值、不估算。
 
@@ -287,9 +288,9 @@ repo（絕對路徑）：<D:\...>；分支／worktree：<名稱>
 ## 12. 給主控 session 的備註（不屬 David 決定，屬跨代理約定）
 
 1. **heavy.lock 位置**：目前在 `...\scratchpad\heavy.lock`（某 session 的暫存資料夾），重開機或清理會消失＝鎖被意外釋放。建議統一搬到持久位置（例如 `D:\_agent_shared\locks\heavy.lock`），並統一內容為 JSON（owner、project、task、pid、acquired_at、ttl_min）。PM 的實作只從環境變數 `LEGION_HEAVY_LOCK` 讀路徑（程式內無預設），搬家時只改環境變數。
-4. **在 worktree 裡試跑的路徑**：Legion 的 vault 與資料夾以程式所在根目錄為準（`config.py`）。在 worktree 實作時，真實試跑要設 `LEGION_PORTFOLIO`、`LEGION_VAULT` 指向主 checkout `D:\202611_agent-legion`，否則讀不到 portfolio、輪次報告也不會被每小時發布帶上手機。
-2. **portfolio.md 欄位**：見 2.3；若能在總表加上「期限、等誰、預估投入、效益、不可碰的分支」，PM 排序就不必猜。
-3. **dev-orchestrator-tw**：PM 技能會引用它的「派工單」「隔離測試環境」「必須停下來問」三節（以節名引用，不依節號）；若更新時改了節名，請在 progress 留一句。
+2. **在 worktree 裡試跑的路徑**：Legion 的 vault 與資料夾以程式所在根目錄為準（`config.py`）。在 worktree 實作時，真實試跑要設 `LEGION_PORTFOLIO`、`LEGION_VAULT` 指向主 checkout `D:\202611_agent-legion`，否則讀不到 portfolio、輪次報告也不會被每小時發布帶上手機。
+3. **portfolio.md 欄位**：見 2.3；若能在總表加上「期限、等誰、預估投入、效益、不可碰的分支」，PM 排序就不必猜。
+4. **dev-orchestrator-tw**：PM 技能會引用它的「派工單」「隔離測試環境」「必須停下來問」三節（以節名引用，不依節號）；若更新時改了節名，請在 progress 留一句。
 
 ---
 

@@ -182,7 +182,8 @@
 ## 2026-12-13：產品開發經理 agent 設計（side session，分支 claude/pm-agent-design-f23b5b）
 - 設計稿 `03_docs/design_pm_agent.md`、第一階段 spec `03_docs/spec_pm_agent.md`；只寫文件，未改程式、排程、容器、DB
 - 推薦方案 A＋：判斷放 PM 技能（Claude Code 主 session），邊界與帳放 Legion 新子命令 `legion pm`（log、snapshot、rank、resources、lock、guard、metrics、report）＋只追加表 `pm_events`；不改 Legion 狀態機
-- code-reviewer 審查 0e007e7：必修 4（晨報缺口警示會天天誤報、新表只追加驗收判定不了、指標事件欄位未定義、27 條誤寫為已驗收）已修，建議 11 項除下一點外都採納
-- 未做：P-1～P-3 與第一階段 A 項未登記到 inbox.md——依 D22 規則 D 決策要在決定的同一個 commit 追加 E-Dn，且 inbox 改動會連動計畫圖與事實帳；合併本分支、David 回覆時再登記
+- code-reviewer 審查 0e007e7：必修 4（晨報缺口警示會天天誤報、新表只追加驗收判定不了、指標事件欄位未定義、27 條誤寫為已驗收）已修，建議 11 項中 10 項採納（inbox 登記見下一點）
+- 未做：P-1～P-3 與第一階段 A 項未登記到 inbox.md——依 D22 規則 D 決策要在決定的同一個 commit 追加 E-Dn，且 inbox 改動會連動計畫圖與事實帳；於本設計分支合併進 main 的同一個 commit 在「待掌舵」追加 P-1～P-3 待決列（不加 E-Dn，David 決定時再補）與第一階段 A 項
 - 等 David：P-1 排程化、P-2 技能上傳、P-3 額度外通知（設計稿第 13 節）；第一階段開工不需要這三項
 - 前置：`03_docs/portfolio.md` 由主控 session 建立中；給主控的備註在設計稿第 12 節
+- 複查 e91d1fa：上輪必修 4 項確認解決；新引入必修 3（報告取不到該輪排序、鎖事件無輪次、item_id 跨專案撞號）與建議 6 項已修（spec v0.3）
