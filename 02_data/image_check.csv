@@ -26,3 +26,12 @@ time,task,file,kind,width,height,stddev,ok
 2026-11-11T21:06:20+08:00,D-0004,assets/E-010_flow_mermaid_png.png,mermaid,1568,90,41.0,True
 2026-11-11T21:06:20+08:00,D-0004,assets/E-008_runs_chart.png,chart,1210,440,65.2,True
 2026-11-11T21:06:20+08:00,D-0004,assets/E-003_verify1_c1_term.png,terminal,1040,132,13.6,True
+2026-12-12T16:27:55+08:00,D-0001,assets/E-023_flow_mermaid_png.png,mermaid,1568,102,38.1,True
+2026-12-12T16:27:55+08:00,D-0001,assets/E-021_runs_chart.png,chart,1210,440,65.3,True
+2026-12-12T16:27:55+08:00,D-0001,assets/E-013_verify2_c1_term.png,terminal,1040,132,13.6,True
+2026-12-12T16:27:55+08:00,D-0003,assets/E-016_flow_mermaid_png.png,mermaid,1568,90,40.2,True
+2026-12-12T16:27:55+08:00,D-0003,assets/E-014_runs_chart.png,chart,1210,440,65.2,True
+2026-12-12T16:27:55+08:00,D-0003,assets/E-006_verify1_c1_term.png,terminal,1040,132,13.6,True
+2026-12-12T16:27:55+08:00,D-0004,assets/E-016_flow_mermaid_png.png,mermaid,1568,90,40.2,True
+2026-12-12T16:27:55+08:00,D-0004,assets/E-014_runs_chart.png,chart,1210,440,65.2,True
+2026-12-12T16:27:55+08:00,D-0004,assets/E-006_verify1_c1_term.png,terminal,1040,132,13.6,True

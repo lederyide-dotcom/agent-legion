@@ -639,3 +639,37 @@ date,commit,metric,value,command
 2026-12-02T21:00:00+08:00,262e780,facts.db_count.legion,169,legion facts --sync
 2026-12-03T21:30:00+08:00,add20c5,timeline.published_page.bad,0,verify_timeline_page.js on artifact files (375px)
 2026-12-03T21:30:00+08:00,add20c5,timeline.published_page.versions,31,verify_timeline_page.js on artifact files (375px)
+2026-12-12T16:27:51+08:00,5ff7dd4,demo_mock.D-0001.state,DONE,python -m legion demo --mock
+2026-12-12T16:27:51+08:00,5ff7dd4,demo_mock.D-0001.risk,low,python -m legion demo --mock
+2026-12-12T16:27:51+08:00,5ff7dd4,demo_mock.D-0001.human_touches,0,python -m legion demo --mock
+2026-12-12T16:27:51+08:00,5ff7dd4,demo_mock.D-0001.cost_usd,0.0600,python -m legion demo --mock
+2026-12-12T16:27:51+08:00,5ff7dd4,demo_mock.D-0001.duration_s,7.57,python -m legion demo --mock
+2026-12-12T16:27:51+08:00,5ff7dd4,demo_mock.D-0001.parent_id,,python -m legion demo --mock
+2026-12-12T16:27:51+08:00,5ff7dd4,demo_mock.D-0002.state,WAIT_HUMAN,python -m legion demo --mock
+2026-12-12T16:27:51+08:00,5ff7dd4,demo_mock.D-0002.risk,high,python -m legion demo --mock
+2026-12-12T16:27:51+08:00,5ff7dd4,demo_mock.D-0002.human_touches,0,python -m legion demo --mock
+2026-12-12T16:27:51+08:00,5ff7dd4,demo_mock.D-0002.cost_usd,0.0200,python -m legion demo --mock
+2026-12-12T16:27:51+08:00,5ff7dd4,demo_mock.D-0002.duration_s,0.24,python -m legion demo --mock
+2026-12-12T16:27:51+08:00,5ff7dd4,demo_mock.D-0002.parent_id,,python -m legion demo --mock
+2026-12-12T16:27:51+08:00,5ff7dd4,demo_mock.D-0003.state,DONE,python -m legion demo --mock
+2026-12-12T16:27:51+08:00,5ff7dd4,demo_mock.D-0003.risk,low,python -m legion demo --mock
+2026-12-12T16:27:51+08:00,5ff7dd4,demo_mock.D-0003.human_touches,0,python -m legion demo --mock
+2026-12-12T16:27:51+08:00,5ff7dd4,demo_mock.D-0003.cost_usd,0.0500,python -m legion demo --mock
+2026-12-12T16:27:51+08:00,5ff7dd4,demo_mock.D-0003.duration_s,5.93,python -m legion demo --mock
+2026-12-12T16:27:51+08:00,5ff7dd4,demo_mock.D-0003.parent_id,,python -m legion demo --mock
+2026-12-12T16:27:51+08:00,5ff7dd4,demo_mock.D-0004.state,DONE,python -m legion demo --mock
+2026-12-12T16:27:51+08:00,5ff7dd4,demo_mock.D-0004.risk,low,python -m legion demo --mock
+2026-12-12T16:27:51+08:00,5ff7dd4,demo_mock.D-0004.human_touches,0,python -m legion demo --mock
+2026-12-12T16:27:51+08:00,5ff7dd4,demo_mock.D-0004.cost_usd,0.0500,python -m legion demo --mock
+2026-12-12T16:27:51+08:00,5ff7dd4,demo_mock.D-0004.duration_s,4.54,python -m legion demo --mock
+2026-12-12T16:27:51+08:00,5ff7dd4,demo_mock.D-0004.parent_id,D-0003,python -m legion demo --mock
+2026-12-12T16:28:21+08:00,5ff7dd4,bench.mock.match_rate,1.0,legion bench
+2026-12-12T16:28:21+08:00,5ff7dd4,bench.mock.agent_calls,42,legion bench
+2026-12-12T16:28:21+08:00,5ff7dd4,bench.mock.wall_s,21.11,legion bench
+2026-12-12T16:25:00+08:00,5ff7dd4,tests.all.passed,444,.venv\Scripts\python.exe -m pytest -q
+2026-12-12T16:25:00+08:00,5ff7dd4,tests.all.wall_s,341.70,.venv\Scripts\python.exe -m pytest -q
+2026-12-12T16:27:51+08:00,5ff7dd4,start_bat.exit_code,0,scripts\start.bat
+2026-12-12T16:27:51+08:00,5ff7dd4,start_bat.wall_s,15.1,scripts\start.bat（DB 已在執行）
+2026-12-12T16:30:00+08:00,5ff7dd4,facts.roundtrip_equal,31/31,legion facts --out（不 sync）
+2026-12-12T16:30:00+08:00,5ff7dd4,facts.db_count.legion,169,psql select count(*) from legion.facts
+2026-12-12T16:30:00+08:00,5ff7dd4,spec.criteria_reverified,23/27,02_data/verify_20261212.md 第 8 節
