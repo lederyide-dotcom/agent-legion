@@ -58,7 +58,9 @@ def test_drop_schema_still_works_with_trigger(env: Env) -> None:
             cur = await st.conn.execute("SELECT 1 FROM pg_namespace WHERE nspname = %s", (env.schema + "_drop",))
             return await cur.fetchone() is None
         finally:
-            await st.drop_schema()  # 中途失敗也不留下 schema（IF EXISTS，已刪則無動作）
-            await st.close()
+            try:
+                await st.drop_schema()  # 中途失敗也不留下 schema（IF EXISTS，已刪則無動作）
+            finally:
+                await st.close()
 
     assert asyncio.run(go()) is True

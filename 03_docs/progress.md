@@ -177,3 +177,4 @@
 - 驗證：全套 468 passed、facts 34/34、docs --check、時光回放新節換表 0（詳見 verify_20261212「追加：A26」）
 - 文件庫：vault.json 只在 D:\legion_design_tmp 產檔驗證、未發布、未 mark-published；由每小時排程發布
 - 待確認：正式庫有 2 個殘留測試 schema（test_d936ce757e、test_7186fe9a05），來源不明、未刪
+- 審查：code-reviewer 對 09fcdc0 必修 1（/next 證據）→ 60fb2f0 修正（inbox 規則段註明 /next 略過該節；實際 /next 技能執行未驗證）；複查必修 0。README 啟動段已補 task_events 只追加
