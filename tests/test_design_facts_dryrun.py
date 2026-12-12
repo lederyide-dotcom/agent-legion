@@ -46,6 +46,8 @@ def test_temp_container_is_allowed() -> None:
     (OK, {"PGSERVICE": "legion"}),
     ("postgresql://legion:x@127.0.0.1:55499/legion?hostaddr=10.0.0.5", {}),
     ("not a dsn ===", {}),
+    ("host=127.0.0.1 port='' dbname=legion", {"PGPORT": "55499"}),  # 空 port：libpq 會用 5432，不讀 PGPORT
+    ("host='' port=55499 dbname=legion", {"PGHOST": "127.0.0.1"}),
 ])
 def test_other_targets_are_rejected(dsn: str, env: dict[str, str]) -> None:
     with pytest.raises(dr.UnsafeTarget):

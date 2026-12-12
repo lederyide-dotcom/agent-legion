@@ -9,7 +9,7 @@
 
 ## 0. 一句話推薦
 
-- **task_events（D-1）**：先替 `task_events` 本身加只追加 trigger（選項 B）。可撤回、不複製任何文字、不產生不可逆資料，就能讓任務歷史不能再被改刪；回填進 facts（選項 C）是它的加法，有 B 在先，日後任何時候回填的結果都相同，延後不損失資訊。
+- **task_events（D-1）**：先替 `task_events` 本身加只追加 trigger（選項 B）。可撤回、不複製任何文字、不產生不可逆資料，就能讓任務歷史不能再被改刪；回填進 facts（選項 C）是它的加法：只要 trigger 沒被暫停或拔除，日後回填的內容和現在相同；延後的代價是這段期間沒有第二份副本可偵測竄改，而且 `ingested_at` 會是較晚的日期。
 - **當時預期（D-5、D-6）**：放 inbox 新節「決策預期對照」（不動既有表格）；舊決策只從 git 裡當時的「建議」欄補記並標「事後補記」，查不到的標「當時未記」。
 
 ---
@@ -54,7 +54,7 @@
 
 - 目標 1（不能改刪）B 已達成；目標 2、3 B 也能用 ts 算出來。
 - C 多得到的是「第二份副本」「同一條時間軸」「ingested_at」，代價是 detail 文字永久入帳（2.6 節），且 task_events 一被改就讓 `taskev-v1` 永久停住（2.5 節）——**這個停住風險正好要靠 B 先擋**，所以 C 本來就應該建在 B 上。
-- 有 B 之後，task_events 不會再變，C 晚做和早做結果一字不差；先做可撤回的 B，等真的需要同一條時間軸（例如時光回放加任務軌道）再決定 C，不損失資訊。
+- 有 B 之後，只要 trigger 沒被暫停（例如 2.2 的清機密程序）或拔除，task_events 不會再變，C 晚做的內容和早做相同。延後的代價：這段期間沒有第二份副本，若有人拔 trigger 改資料，日後回填只會收到改過的版本；`ingested_at` 也會較晚。先做可撤回的 B，等真的需要同一條時間軸（例如時光回放加任務軌道）再決定 C。
 - 若 David 重視「有人拔 trigger 也抓得到」的偵測力，選 C。
 
 ### 2.3 時間怎麼取（B、C 共用；C 會把它寫死）
@@ -119,6 +119,8 @@ detail 有規格審查意見、標題、vault 路徑等自由文字（示例第 
   - B：只存 `detail_sha256`：能證明 detail 有沒有被改，文字本身仍只在 task_events（有 B trigger 時也不會被改）；外洩時可清。
   - C：只存非文字欄位（kind、狀態、數字欄）：最少，但不再是「原樣」，又要定義取捨。
 - 建議 B（雜湊）：在可清除與可核對之間取平衡。
+- 各選項的共同代價：C 入帳後才發現漏掃的機密，去 task_events 清掉它，會讓 `taskev-v1` 的前綴核對永久不過（2.5 的恢復代價）——選 A 時 facts 仍留原文，選 B 時雜湊對不上。要避免就得在實作時設計「遮罩標記」（例如核對時容忍 detail 被換成固定的遮罩物件、並另記一筆遮罩事實），這會增加定義，需一起決定。
+- 選 B 或 C 時 body 不再含完整 detail，2.4 節的 body 定義與 4.2 節的試跑雜湊都會改變（筆數不變）。
 
 ### 2.9 影響
 
@@ -195,11 +197,13 @@ detail 有規格審查意見、標題、vault 路徑等自由文字（示例第 
 | 第 2 版（審查修正後重跑） | 17:06 | GPU 5711／8188 MiB、0%；RAM 可用 10.6／32.5 GB；CPU 13%；C 128.5 GB、D 6714.7 GB | 17:06:06 取、17:13 釋放 |
 
 - 臨時容器：`postgres:16.6`、`legion-design-tmp`、`127.0.0.1:55499`、`--memory 512m`、`--rm`；`Store.init_schema` 建同版 schema，再從正式庫 `pg_dump --data-only -t legion.tasks -t legion.task_events` 灌入（19／232 筆）。每輪用完 `docker stop` 刪除，匿名 volume 一併 destroy。
-- 目標防護：腳本用 `conninfo_to_dict` 解析 host／port（未寫依 PGHOST／PGPORT，再無則 5432），只允許本機迴路位址＋55499；拒絕 service、多主機、hostaddr 非本機；連上後 `facts` 必須 0 筆才寫。離線測試 16 項通過（含 `...:55432` 無 dbname、`?port=55432`、`postgresql:///legion?host=..&port=55432`、`055432`、PGPORT 等繞過寫法）。實測：對 55432 執行 → exit 2 拒絕；對已寫過的臨時庫再跑 → 「facts 不是空的（418）」exit 2 拒絕。
+- 目標防護：腳本用 `conninfo_to_dict` 解析 host／port（未寫依 PGHOST／PGPORT，再無則 5432），只允許本機迴路位址＋55499；拒絕 service、多主機、hostaddr 非本機、host／port 寫成空值；連上後 `facts` 必須 0 筆才寫。離線測試 18 項通過（含 `...:55432` 無 dbname、`?port=55432`、`postgresql:///legion?host=..&port=55432`、`055432`、PGPORT 等繞過寫法）。實測：對 55432 執行 → exit 2 拒絕；對已寫過的臨時庫再跑 → 「facts 不是空的（418）」exit 2 拒絕。
 - 正式 legion-db 兩輪後複查：facts 仍只有 `inbox` 169 筆、task_events 232 筆。
 - 觀察（非本工作造成）：16:54:30 legion-db 的 stop／start 是主控 session 的 spec #1 冷啟動重測（見 `02_data/verify_20261212.md`「追加：#1 DB 冷啟動重測」）；本工作沒有對 legion-db 下 stop／restart，`pg_dump` 在它恢復後才執行。
 
 ### 4.2 數字（第 2 版重跑）
+
+名詞對照：試跑 JSON 與 verify 裡的 `plan_a`／「方案 A」＝本稿的**狀態投影**，`plan_b`／「方案 B」＝**原樣 1:1**（`taskev-v1`），和第 5 節 D-1 的 A／B／C 無關。第 1 版數據（雜湊 e6fc0b50…、4f5208e5…，時間未轉 UTC）只留在 commit 216708c 的同名 JSON。
 
 | 項目 | 結果 |
 |---|---|
@@ -211,7 +215,7 @@ detail 有規格審查意見、標題、vault 路徑等自由文字（示例第 
 | 人類來源事件 | 12 筆；`by`：claude（David 授權…）2、David 系列 7、User 2、無 1 |
 | 預期欄模擬 | 新節 / 加欄各 +21 筆；加欄換表 +20、新節 0；解析失敗 0；有當時建議 12、無 8 |
 
-說明：試跑時原樣帳的 `valid_known` 一律 `true`；若 D-3 選 A，10 筆改為 `false`、`valid_from` 為 NULL，筆數不變、雜湊會不同。
+說明：試跑時原樣帳的 `valid_known` 一律 `true`、body 含完整 detail；若 D-3 選 A（10 筆改為 `false`、`valid_from` 為 NULL）或 D-2 選 B／C（body 不含完整 detail），筆數不變、雜湊會不同。
 
 ### 4.3 原樣帳示例 5 筆（detail 超過 80 字截斷）
 
@@ -240,7 +244,7 @@ D-1 只決定 task_events；預期欄只看 D-5、D-6。D-2～D-4 只在 D-1 選
 
 | 代號 | 問題 | A | B | C |
 |---|---|---|---|---|
-| D-1 | task_events 怎麼處理 | 不做 | **task_events 加只追加 trigger（推薦）**：可撤回、無不可逆資料、達成不能改刪；回填可日後再做且結果相同 | B＋原樣回填進 facts（`taskev-v1`）：多副本核對與同一條時間軸，代價是不可逆入帳 |
+| D-1 | task_events 怎麼處理 | 不做 | **task_events 加只追加 trigger（推薦）**：可撤回、無不可逆資料、達成不能改刪；回填可日後再做（trigger 未被暫停或拔除時內容相同；期間沒有副本可偵測竄改） | B＋原樣回填進 facts（`taskev-v1`）：多副本核對與同一條時間軸，代價是不可逆入帳 |
 | D-2 | （D-1 選 C 時）detail 文字 | 原樣入帳（掃描命中就停） | **只存 sha256（推薦）**：可核對、外洩時文字仍可清 | 只存非文字欄位 |
 | D-3 | （D-1 選 C 時）人類來源事件的成立時間 | **David／User／無 by 的 10 筆標未知，claude 依授權的 2 筆用 ts（推薦）** | 12 筆都用 ts | — |
 | D-4 | （D-1 選 C 時）定義錯時的作廢標註 | **只追加 `fact_sources` 表（推薦）**：DB 本身看得到狀態，可重新啟用 | 作廢清單寫成程式常數（git 版控） | — |

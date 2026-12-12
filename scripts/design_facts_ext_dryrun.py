@@ -55,9 +55,13 @@ def check_target(dsn: str, env: Mapping[str, str] | None = None) -> tuple[str, i
         raise UnsafeTarget(f"DSN 無法解析：{exc}") from exc
     if "service" in d or env.get("PGSERVICE") or env.get("PGSERVICEFILE"):
         raise UnsafeTarget("不接受 service／PGSERVICE（目標不明）")
-    host = str(d.get("host") or env.get("PGHOST") or "")
-    hostaddr = str(d.get("hostaddr") or env.get("PGHOSTADDR") or "")
-    port_s = str(d.get("port") or env.get("PGPORT") or "5432")
+    # 參數有寫（即使是空字串）就用它、不讀環境變數，和 psycopg／libpq 一致；空值一律拒絕
+    for k in ("host", "hostaddr", "port"):
+        if k in d and not str(d[k]).strip():
+            raise UnsafeTarget(f"{k} 不可為空值")
+    host = str(d["host"] if "host" in d else env.get("PGHOST", ""))
+    hostaddr = str(d["hostaddr"] if "hostaddr" in d else env.get("PGHOSTADDR", ""))
+    port_s = str(d["port"] if "port" in d else env.get("PGPORT") or "5432")
     if "," in host or "," in hostaddr or "," in port_s:
         raise UnsafeTarget("不接受多主機 DSN")
     if host not in ALLOWED_HOSTS or (hostaddr and hostaddr not in ALLOWED_HOSTS):
@@ -111,7 +115,7 @@ def plan_b(events: list[dict[str, Any]]) -> list[EvFact]:
 def a_from_b(b: list[EvFact]) -> list[EvFact]:
     """只用 B 的事實（不看 task_events）推導 A：證明投影不必入帳。"""
     events = [{"id": f.body["event_id"], "task_id": f.body["task_id"], "kind": f.body["kind"],
-               "from_state": f.body["from_state"], "to_state": f.body["to_state"], "ts": f.valid_from}
+               "from_state": f.body["from_state"], "to_state": f.body["to_state"], "ts": f.recorded_at}
               for f in b if f.body is not None]
     return plan_a(events)
 
@@ -198,7 +202,8 @@ def expectation_analysis() -> dict[str, Any]:
             first_result[f.key] = f.recorded_at.isoformat()
         latest[f.key] = f
     decided = sorted(k for k in first_result if k in latest)
-    with_suggest = [k for k in decided if k in suggest and suggest[k][1] <= first_result[k]]
+    with_suggest = [k for k in decided if k in suggest  # 比 datetime，不比字串（時區不同也正確）
+                    and datetime.fromisoformat(suggest[k][1]) <= datetime.fromisoformat(first_result[k])]
 
     def add_column(text: str) -> str:
         out, in_tbl = [], False
