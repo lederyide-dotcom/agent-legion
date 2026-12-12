@@ -24,7 +24,7 @@
 | 寫派工說明、決定模型與執行環境 | 寫測試、跑大量測試（開發子代理；驗證腳本） |
 | 核對：**主要結果自己重跑**，不採信自述 | 審查 diff（獨立審查子代理，新 context） |
 | 記錄到只追加帳本、產生輪次報告 | 研究與查文件（研究子代理） |
-| 彙整需要 David 決定的事，一次問、附推薦 | 代替 David 做權限邊界內的決定 |
+| 彙整需要 David 決定的事，一次問、附推薦 | 代替 David 做屬於「必須問」的決定 |
 | 排程重工作、取放資源鎖 | 動其他專案的容器、行程、分支 |
 
 ### 1.2 和既有東西的關係
@@ -73,6 +73,9 @@
 | 等誰（David／AI／外部／空） | 優先規則第 2 層、請示彙整 | 視為 AI 可做 |
 | 預估投入（S／M／L）、效益（H／M／L） | 優先規則第 3 層 | 視為 M／M |
 | 不可碰的分支或資料夾（例如 `claude/optimize-2027`） | 派工「不可動」清單 | 視為無；但 PM 永遠不碰非自己開的分支 |
+| 待辦最後更新日期 | 排序的「停滯天數」 | 改用該專案 repo 最後一次 commit 的時間（較粗，快照標 `stale_source=repo`） |
+
+「領先 main 數」以 repo 的預設分支為準：有 `main` 用 `main`，否則用 `master`（例如 target-repo-b），兩者都沒有就記 `null`。
 
 ---
 
@@ -102,7 +105,7 @@
  │
  ├─ 8 收尾：legion pm guard --check（其他 repo 有沒有被動到）；釋放鎖
  │
- └─ 9 報告：輪次報告（vault/AI/reports/pm-*.md）＋ 請示彙整（一次、附推薦）；寫心跳 round_end
+ └─ 9 報告：legion pm report 產生輪次報告（vault/AI/reports/pm-*.md）＋ 請示彙整（一次、附推薦）；寫心跳 round_end
 ```
 
 ### 3.1 一輪的上限
@@ -141,7 +144,7 @@ repo（絕對路徑）：<D:\...>；分支／worktree：<名稱>
 | 「沒動到其他地方」 | `legion pm guard --check`：所有 portfolio repo 的 HEAD 與 porcelain 雜湊和開輪時相同（預期會變的那個 repo 例外，且只能在派工的分支上變） |
 | 產生了檔案 | 檔案存在、非空、雜湊寫入 verify |
 
-重跑結果和 claim 不符 → 事件 `verify` 記 `overturned=true`，該項退回，不得在報告中寫成完成。全套測試太重時，至少重跑「這次改動對應的測試＋一個冒煙測試」，並在報告標明未跑全套。
+每筆 `verify` 事件都記 `claimed_pass`（子代理是否宣稱通過）、`result`（PM 重跑結果 pass／fail）與 `overturned`（宣稱通過但重跑不符）。重跑結果和 claim 不符 → `overturned=true`，該項退回，不得在報告中寫成完成。全套測試太重時，至少重跑「這次改動對應的測試＋一個冒煙測試」，並在報告標明未跑全套。
 
 ---
 
@@ -151,9 +154,10 @@ repo（絕對路徑）：<D:\...>；分支／worktree：<名稱>
 
 - 技術選擇（架構、做法、資料結構、測試方式、選項取捨、要不要修審查意見）→ PM 自己採推薦方案直接做，決定與理由寫進輪次報告或 verify，回報時一句帶過。
 - **只有下列才問 David**：花錢或新增付費服務；刪除原始資料或未合併的工作；對外發布（push main、更新公開網站、寄出訊息）；需要系統管理員權限或改系統設定；產生或提供密碼與 key；專業領域判斷（工程規範、tag 命名、評測答案對錯）。
-- 問的方式：**一輪最多一次**，全部彙整成一張清單，每項給 A／B／C 代號與推薦；David 用代號回覆（記憶：用選項窗或代號回覆）。
+- 問的方式：全部彙整成一張清單，每項給 A／B／C 代號與推薦；David 用代號回覆（記憶：用選項窗或代號回覆）。另外 **PM 自訂「一輪最多問一次」**（這是 PM 為了減少打擾加的限制，不是全域規則原文）。
 - 等 David 的事不擋其他工作：先做不受影響的部分；報告中列成「你要做的事」。
-- 各專案 spec 自己的「必須停下來問我」比全域更嚴時，以該專案為準（例如 Legion 的「任何 worktree 與 `vault/AI/` 以外的寫入」）。
+- 各專案 spec 自己的「必須停下來問我」比全域更嚴時，派到該專案的工作以該專案為準。例：Legion spec 的「任何 worktree 與 `vault/AI/` 以外的寫入要問」約束的是 Legion runner 派出的 agent；PM 在 Legion repo 內開發 `legion pm` 時，照 `spec_pm_agent.md` 自己的「必須停下來問我」（寫 heavy.lock、pytest 暫存目錄已列為例外）。
+- 全域六類以外、但已有依據要問的事：安裝技能／MCP／plugin／hook（Legion `spec.md`「必須停下來問我」）、改變對外介面（dev-orchestrator-tw「必須停下來問 David」）、新增或修改排程（2026-12-12 progress「改排程屬對外介面，需 David 決定」的前例）。PM 照這些依據問，不另外擴大。
 - 已知的專案層授權（記憶：push 範圍）：空品 repo 的 `claude/*` 分支可自行 push 開 PR；main 是公開網站仍要問。PM 不擴大這些授權，只照用。
 
 ---
@@ -184,11 +188,11 @@ repo（絕對路徑）：<D:\...>；分支／worktree：<名稱>
 
 - 路徑：`C:\Users\User\AppData\Local\Temp\claude\s\618788463740\scratchpad\heavy.lock`（目前各專案代理共用的位置）。
 - 目前用法（12/12 起）：重工作前建檔、跑完刪檔；內容格式沒有統一。
-- PM 的工具 `legion pm lock`：
+- PM 的工具 `legion pm lock`（路徑一律由環境變數 `LEGION_HEAVY_LOCK` 提供，程式內**不寫預設值**、未設定就報錯：repo 有公開規劃，本機暫存路徑不進版控；PM 技能在呼叫時設定這個變數）：
   - 取鎖用「不存在才建立」的原子操作（`O_CREAT|O_EXCL`），內容寫 JSON：`owner`、`project`、`task`、`pid`、`acquired_at`、`ttl_min`（預設 90）。
   - 讀到**非 JSON 內容**（別的代理手寫的）也視為「有人持鎖」，用檔案修改時間算年齡。
   - 超過 TTL 的鎖**不自動搶**；要加 `--steal-stale` 才會搶，並寫事件 `lock_steal`（含原持有者內容）。
-  - 路徑可用環境變數 `LEGION_HEAVY_LOCK` 覆寫（測試用暫存路徑）。
+  - 測試一律把 `LEGION_HEAVY_LOCK` 指到暫存路徑，不碰真實鎖檔。
 - 風險：這個路徑在某個 session 的 scratchpad 底下，重開機或清理可能被清掉（清掉＝鎖被意外釋放）。是否搬到持久位置是**跨代理的約定**，由主控 session 統一決定（見 12「給主控 session 的備註」）；PM 只照目前約定用。
 
 ### 6.3 開工前資源檢查（`legion pm resources`）
@@ -196,7 +200,7 @@ repo（絕對路徑）：<D:\...>；分支／worktree：<名稱>
 | 項目 | 指令來源 | 不開重工作的門檻（第一階段預設，可調） |
 |---|---|---|
 | GPU 記憶體 | `nvidia-smi --query-gpu=memory.used,memory.total,utilization.gpu --format=csv,noheader,nounits` | GPU 工作：可用 < 3 GB 或使用率 > 50% |
-| RAM | `psutil.virtual_memory()`（或 PowerShell `Get-CimInstance Win32_OperatingSystem`） | 可用 < 4 GB（12/12 實測可用約 7.7／32.5 GB，門檻不能設太高） |
+| RAM | `psutil.virtual_memory()`（psutil 目前不在 `pyproject.toml`／`requirements.lock`，第一階段要鎖版本補進兩檔；屬安全安裝政策「自動」級） | 可用 < 4 GB（12/12 實測可用約 7.7／32.5 GB，門檻不能設太高） |
 | CPU | 取樣 1 秒 | > 80% |
 | 磁碟 | 各槽剩餘 | C < 20 GB 時不在 C 寫任何大檔；目標槽 < 預估用量 ×2 |
 
@@ -209,10 +213,10 @@ repo（絕對路徑）：<D:\...>；分支／worktree：<名稱>
 | # | 失敗情境 | 實例／依據 | 對策 | 第一階段落實到哪 |
 |---|---|---|---|---|
 | 1 | **信任子代理自述**：報告寫通過、其實沒過或跑錯 commit | 12/12 主控重跑才發現多處差異；Legion VERIFY 本來就「不採信自述」 | 回報必須是可重跑的 `claims`；PM 重跑主要結果；推翻率當指標公開 | `verify` 事件含 claim 與 rerun；指標「推翻比例」 |
-| 2 | **搶資源**：兩個代理同時跑全套 pytest／GPU，互相拖垮或 OOM | 12/12 16:19 Legion pytest 與 Open WebUI 代理重疊約 5 分鐘 | 共用 heavy.lock、原子取鎖、資源門檻；拿不到鎖改派輕工作 | `legion pm lock`、`legion pm resources` |
+| 2 | **搶資源**：兩個代理同時跑全套 pytest／GPU，互相拖垮或 OOM | 12/12 Legion 全套 pytest（約 16:19 開跑）跑到 16:25 時 Open WebUI 代理取得 heavy.lock，重疊約 5 分鐘 | 共用 heavy.lock、原子取鎖、資源門檻；拿不到鎖改派輕工作 | `legion pm lock`、`legion pm resources` |
 | 3 | **寫錯 repo**：相對路徑解析到程序工作目錄 | PowerShell `[IO.File]` 用的是 .NET 目前目錄，不跟 `Set-Location`；Legion 事故 4 回灌繼承了錯的 repo | 派工說明第一步驗 toplevel；路徑一律絕對；開輪記錄所有 repo 的 HEAD／porcelain，收尾比對 | `legion pm guard --record／--check` |
 | 4 | **決策堆積**：請示越積越多，David 一次看不完，專案全部停在等人 | Open WebUI 檢查台「卡在 David」4 項並存；Legion D1 自 11/14「之後再說」 | 一輪最多一次請示、每項附推薦與「擋住什麼」；未回覆 >3 天的請示排到晨報第一行；等人項 >5 時不再開會產生新請示的工作，改做不受影響的部分 | 指標「等人平均時間」＋快照的 `asks_open`；晨報顯示 |
-| 5 | **額度用完、排程沉默停擺** | 2026-12-07～08 帳號每週額度用完，晨報缺兩份、整段無通知，12/08 23:00 後才自動恢復 | 每輪寫心跳；下一次成功的輪次／晨報計算缺口並放在第一行（「PM 已 N 小時沒跑」）；恢復後補一份涵蓋缺口期間的報告；額度外的即時通知要另一個不耗 Claude 額度的機制（P-3，David 決定） | 心跳事件、快照的 `last_round_gap_h`、晨報顯示 |
+| 5 | **額度用完、排程沉默停擺** | 2026-12-07～08 帳號每週額度用完，晨報缺兩份、整段無通知，12/08 23:00 後才自動恢復 | 每輪寫心跳；**PM 排程啟用後**（設了 `LEGION_PM_EXPECTED_INTERVAL_H`），晨報在缺口超過預期間隔時把「PM 已 N 小時沒跑」放第一行；恢復後補一份涵蓋缺口期間的報告；額度外的即時通知要另一個不耗 Claude 額度的機制（P-3，David 決定）。第一階段沒有排程，只計算缺口、不警示，免得手動試跑後每天誤報。前提：推播目前送不出（D8，Remote Control 沒開），David 要看晨報檔或手機文件庫才會看到 | 心跳事件、快照的 `last_round_gap_h`、晨報 `pm` 區塊 |
 | 6 | **context 壓縮**：長輪次中途被摘要，PM 忘了派了什麼、核對到哪 | 本專案長 session 多次壓縮；dev-orchestrator-tw「狀態存在檔案，不靠對話記憶」 | 每個動作先入帳再做；輪次報告邊做邊寫；新 context 只要讀 `legion pm snapshot`＋上一份輪次報告＋未關閉的 dispatch 事件就能接手 | `pm_events` 只追加、`legion pm snapshot` 含未關閉派工 |
 | 7 | **越權**：PM 把「技術選擇自主」擴大解讀成可以 push、刪分支 | 空品 repo 另有子代理在 `claude/optimize-2027` | 權限邊界只引用全域規則；portfolio 的「不可碰」欄進派工「不可動」；guard 檢查非派工分支是否被動 | 派工範本、guard |
 | 8 | **PM 自己變成瓶頸**（每件事都要 Opus 重跑，額度燒在核對） | — | 核對只重跑「主要結果」；機械驗收交給腳本與 Haiku；每個驗收項記花費，超過中位數 3 倍的列入報告 | 指標「每個驗收項花費」 |
@@ -221,15 +225,15 @@ repo（絕對路徑）：<D:\...>；分支／worktree：<名稱>
 
 ## 8. 指標
 
-時間一律台北時區（Asia/Taipei），週＝ISO 週（週一 00:00 起）。來源都是 `pm_events`（必要時加 Legion 既有表），由 `legion pm metrics --week <YYYY-Www>` 計算並追加到 `02_data/metrics.csv`（日期、commit、指標、數值、指令，沿用 verification 規則）。
+時間一律台北時區（Asia/Taipei），週＝ISO 週（週一 00:00 起）。來源都是 `pm_events`（必要時加 Legion 既有表），由 `legion pm metrics --week <YYYY-Www>` 計算並追加到 `02_data/metrics.csv`（日期、commit、指標、數值、指令，沿用 verification 規則）。每個事件種類的必要欄位與公式的精確寫法以 `spec_pm_agent.md`「事件欄位與指標公式」為準，下表是摘要。
 
 | 指標 | 定義（怎麼算） | 資料來源 |
 |---|---|---|
-| 每週打擾 David 次數 | 該週 `ask` 事件數（一次彙整算一次，不按項數）＋ Legion 該週 `human_touches` 增量（`task_events` 中屬人工的事件數）。另列「項數」供參考 | `pm_events.kind='ask'`；`task_events` |
-| 一次通過驗收比例 | 該週「首次 verify」的驗收項中，第一次就 `result=pass` 且審查必修 0 的比例 | `pm_events`：每個 `item_id` 取最早一筆 `verify`／`review` |
-| 核對後推翻子代理報告比例 | 該週 `verify` 事件中 `claim=pass` 且 `overturned=true` 的比例（分母＝有 claim 的 verify 數） | `pm_events.kind='verify'` |
-| 等人平均時間 | 每項請示從 `ask` 到對應 `answer` 的小時數平均（以該週內**得到回覆**的為準）；另列「仍未回覆數與最久天數」，避免只算有回的而看起來很快 | `ask`／`answer` 以 `ask_item_id` 配對 |
-| 每個驗收項花費 | 每個 `item_id` 從第一次 `dispatch` 到 `close` 的：子代理 token 合計、實際耗時、美元（只有 Legion `claude -p` 有估算的 `cost_usd`；訂閱制子代理只有 token 與耗時）。報中位數與最大值 | `dispatch`／`verify`／`review` 事件的 `tokens`、`duration_s`、`cost_usd` 欄；`cost_ledger.csv` |
+| 每週打擾 David 次數 | 該週有 `ask` 事件的**不同 `round_id` 數**（一輪的請示是一次彙整，算一次）＋ Legion 該週 `task_events.kind='human_touch'` 筆數中**不是**由 PM 請示帶出的（`ask` 的 `legion_task_ids` 列到的任務除外，避免重複算）。另列「請示項數」供參考 | `pm_events.kind='ask'`；`task_events` |
+| 一次通過驗收比例 | 分母：該週有 `close` 事件的 `item_id`。分子：其中最早一筆 `verify` 的 `result='pass'`，且最早一筆 `review` 的 `must_fix=0` 的項目。沒有 `review` 的項目算不通過（流程要求一定審查） | `verify`、`review`、`close` |
+| 核對後推翻子代理報告比例 | 分母：該週所有 `verify` 事件（每筆都必須帶 `claimed_pass`）中 `claimed_pass=true` 者。分子：其中 `overturned=true` 者 | `pm_events.kind='verify'` |
+| 等人平均時間 | 該週**有回覆**的請示：`answer.answered_at − ask.ts`（小時）取平均；`answered_at` 是 David 實際回覆的時間，不是 PM 入帳時間。另列「截至週末仍未回覆數與最久天數」 | `ask`／`answer` 以 `ask_item_id` 配對 |
+| 每個驗收項花費 | 項目算在 `close` 那一週；把該 `item_id` 所有 `dispatch`／`verify`／`review` 事件的 `tokens`、`duration_s`、`cost_usd` **加總**（不是首尾牆鐘時間），報中位數與最大值；沒有 `close` 的項目不計入，另列「進行中項數」 | `dispatch`／`verify`／`review`；美元另對 `cost_ledger.csv` |
 
 已知限制（不確定處照實寫）：Claude Code 子代理的用量從 Agent 工具結果取得 token 與耗時，換算美元不可靠，所以「花費」以 token 與耗時為主；這點第一階段實作時要先確認 Agent 工具結果實際有哪些欄位，查不到的欄位記空值、不估算。
 
@@ -239,7 +243,7 @@ repo（絕對路徑）：<D:\...>；分支／worktree：<名稱>
 
 | 既有機制 | 接法 | 階段 |
 |---|---|---|
-| `legion brief` 晨報（排程 legion-daily-brief，每天 08:00） | `collect()` 多一個 `pm` 區塊：上次 PM 輪次距今小時數、未回覆請示數與最久天數、heavy.lock 狀態；`render()` 多一節。**`headline()` 只在「PM 超過 26 小時沒跑」或「有請示超過 3 天」時才加字**，其他情況推播內容不變。排程 prompt 不必改（它只讀 `headline` 等欄位） | 一 |
+| `legion brief` 晨報（排程 legion-daily-brief，每天 08:00） | `build()`（非同步、可查 DB）查好 `pm_events` 後傳入，晨報 JSON 多一個 `pm` 區塊：上次 PM 輪次距今小時數、未回覆請示數與最久天數、heavy.lock 狀態；`render()` 多一節。**`headline()` 只在「設了 `LEGION_PM_EXPECTED_INTERVAL_H` 且缺口超過它」或「有請示超過 3 天未回覆」時才加字**，第一階段沒排程、不設該變數，所以缺口不會讓推播內容改變。排程 prompt 不必改（它只讀 `headline` 等欄位）。注意推播目前送不出（D8） | 一 |
 | 手機文件庫（claude.ai artifact，每小時排程發布 vault） | 輪次報告寫在 `vault/AI/reports/pm-*.md`，既有 `vault-json`＋每小時發布就會帶上，不新增發布流程 | 一 |
 | 手機互動頁回答（legion-phone-bridge） | PM 的請示改成可在手機用代號回答 | 二 |
 | 排程（`C:\Users\User\.claude\scheduled-tasks\`） | 新增 `pm-round`（例如每天 08:30，接在晨報之後）。**新增排程要 David 決定（P-1）** | 二 |
@@ -254,17 +258,17 @@ repo（絕對路徑）：<D:\...>；分支／worktree：<名稱>
 | 面向 | 方案 A：純排程＋技能 | 方案 B：Legion 狀態機新增 PM 角色 | 方案 C：獨立服務（Agent SDK 常駐＋Web 介面） | **推薦：A＋（技能判斷＋Legion `pm` 子命令管邊界與帳）** |
 |---|---|---|---|---|
 | 做法 | PM 技能＋一個排程跑 Claude Code session；狀態全在 md 檔 | 在 `tasks` 狀態機加 PM 角色／狀態，由 runner 以 `claude -p` 呼叫 PM | 另寫常駐程式，用 Agent SDK 呼叫模型，自帶看板 | 技能做判斷；`legion pm` 提供快照、排序、鎖、帳本、指標、guard；不動 Legion 狀態機 |
-| 開發量 | 最小（只寫技能） | 大（新狀態、測試、README 覆蓋測試、bench） | 最大 | 中（6 個子命令＋1 張表＋晨報一節＋技能） |
+| 開發量 | 最小（只寫技能） | 大（新狀態、測試、README 覆蓋測試、bench） | 最大 | 中（8 個子命令＋1 張表＋晨報一節＋技能） |
 | 規則是否被程式強制 | 否：鎖、只追加、guard 都靠 prompt 自律 | 是 | 是 | 是（關鍵邊界進程式；判斷留給 LLM） |
 | 指標可計算 | 難：散在 md，格式會漂 | 可：沿用 `task_events` | 可 | 可：`pm_events` 結構化、只追加 |
 | 額度與花費 | 訂閱額度 | `claude -p` 也是訂閱額度，但每次呼叫是新 session，PM 需要的長脈絡要每次重灌，額度耗得多 | Agent SDK 需要 API key（Legion spec 已列為新增付費項目，必須問） | 訂閱額度；`legion pm` 子命令本身不呼叫模型（0 額度） |
 | 和 Legion 原則的衝突 | 無 | Legion 狀態機是「單一任務、單一 repo」的閉環；PM 是跨專案、長期、要跟 David 對話的角色，硬塞進去要改狀態清單（Legion spec 列為必須問），而且違反「一張任務一個 worktree」的風險判定前提 | 重造晨報、手機頁、帳本 | 無：沿用「判斷交給 LLM、邊界交給程式」 |
 | 無人值守 | 靠排程；額度用完就沉默 | 同左，另外 dev-orchestrator-tw 不建議 Windows 工作排程器無人跑 `claude -p` | 可常駐，但要 API key | 靠排程；沉默由心跳＋晨報偵測（`legion pm` 不耗額度） |
-| 主要風險 | 規則漂移、無法驗證 PM 是否守規矩 | 開發大、改核心狀態機可能弄壞已驗收的 27 條 | 花錢、維運新服務 | 技能與程式兩邊要同步（以 README 覆蓋測試＋技能章節檢查守住） |
+| 主要風險 | 規則漂移、無法驗證 PM 是否守規矩 | 開發大、改核心狀態機可能弄壞已驗收的項目（spec 27 條中 24 條已勾） | 花錢、維運新服務 | 技能與程式兩邊要同步（以 README 覆蓋測試＋技能章節檢查守住） |
 
 **推薦 A＋，理由**：
 1. 需要強制的只有少數幾件事（鎖、只追加、別動其他 repo、指標可算），這些用小而可測的程式就夠；「下一步做什麼」本來就是判斷題，放在技能裡最便宜也最好改。
-2. 不改 Legion 狀態機，已驗收的 27 條 spec 與 468 項測試不受影響。
+2. 不改 Legion 狀態機，spec 已勾的 24 條（共 27 條）與 468 項測試不受影響。
 3. 不需要 API key 或新付費服務。
 4. 第一階段做完，方案 A 的「排程化」只是第二階段加一個排程；若日後真的需要方案 C，`pm_events` 與 `legion pm` 可以直接沿用。
 
@@ -274,7 +278,7 @@ repo（絕對路徑）：<D:\...>；分支／worktree：<名稱>
 
 | 階段 | 範圍 | 觸發方式 | 需要 David |
 |---|---|---|---|
-| **一（本 spec）** | `legion pm` 六個子命令（snapshot、rank、resources、lock、guard、metrics）＋ `log` 入帳；`pm_events` 只追加表；晨報 `pm` 區塊；PM 技能草稿（放 repo，不安裝）；一次真實唯讀試跑 | 手動：主控 session 或 David 開的 session 依技能草稿跑一輪 | 不需要（全在 Legion repo 與 DB 內，屬技術選擇） |
+| **一（本 spec）** | `legion pm` 八個子命令（log、snapshot、rank、resources、lock、guard、metrics、report）；`pm_events` 只追加表；晨報 `pm` 區塊；PM 技能草稿（放 repo，不安裝）；一次真實唯讀試跑 | 手動：主控 session 或 David 開的 session 依技能草稿跑一輪 | 不需要（全在 Legion repo 與 DB 內，屬技術選擇） |
 | 二 | 排程化（每天固定輪次）；請示可在手機回答；心跳缺口的額度外通知；事實帳交叉核對等人時間 | 排程 | P-1、P-3 |
 | 三 | 自動派工（含投遞 Legion）、跨專案自動資源排程、依指標調整模型分工 | 排程 | 視當時情況另列 |
 
@@ -282,7 +286,8 @@ repo（絕對路徑）：<D:\...>；分支／worktree：<名稱>
 
 ## 12. 給主控 session 的備註（不屬 David 決定，屬跨代理約定）
 
-1. **heavy.lock 位置**：目前在 `...\scratchpad\heavy.lock`（某 session 的暫存資料夾），重開機或清理會消失＝鎖被意外釋放。建議統一搬到持久位置（例如 `D:\_agent_shared\locks\heavy.lock`），並統一內容為 JSON（owner、project、task、pid、acquired_at、ttl_min）。PM 的實作會以環境變數 `LEGION_HEAVY_LOCK` 讀路徑，預設先用目前位置，搬家時只改環境變數。
+1. **heavy.lock 位置**：目前在 `...\scratchpad\heavy.lock`（某 session 的暫存資料夾），重開機或清理會消失＝鎖被意外釋放。建議統一搬到持久位置（例如 `D:\_agent_shared\locks\heavy.lock`），並統一內容為 JSON（owner、project、task、pid、acquired_at、ttl_min）。PM 的實作只從環境變數 `LEGION_HEAVY_LOCK` 讀路徑（程式內無預設），搬家時只改環境變數。
+4. **在 worktree 裡試跑的路徑**：Legion 的 vault 與資料夾以程式所在根目錄為準（`config.py`）。在 worktree 實作時，真實試跑要設 `LEGION_PORTFOLIO`、`LEGION_VAULT` 指向主 checkout `D:\202611_agent-legion`，否則讀不到 portfolio、輪次報告也不會被每小時發布帶上手機。
 2. **portfolio.md 欄位**：見 2.3；若能在總表加上「期限、等誰、預估投入、效益、不可碰的分支」，PM 排序就不必猜。
 3. **dev-orchestrator-tw**：PM 技能會引用它的「派工單」「隔離測試環境」「必須停下來問」三節（以節名引用，不依節號）；若更新時改了節名，請在 progress 留一句。
 
@@ -290,19 +295,19 @@ repo（絕對路徑）：<D:\...>；分支／worktree：<名稱>
 
 ## 13. 需要 David 決定的點
 
-只列屬於權限邊界的事（對外介面／系統設定／安裝技能）。第一階段不需要任何一項就能開工；這些是第二階段開始前要定的。
+只列屬於權限邊界的事。第一階段不需要任何一項就能開工；這些是第二階段開始前要定的。
 
-**P-1　PM 排程化（新增排程，屬改變自動化對外介面；額度消耗增加）**
+**P-1　PM 排程化**（依據：新增排程有「改排程屬對外介面，需 David 決定」的前例，2026-12-12 progress；dev-orchestrator-tw「改變對外介面」要問；另外會增加額度消耗）
 - A：每天 1 輪，08:30（接在 08:00 晨報後），一輪上限 6 個子代理、90 分鐘 ← **推薦**（先觀察一週的指標與額度，再決定要不要加）
 - B：每天 2 輪（08:30、19:30）
 - C：先不排程，維持 David 或主控 session 手動叫它
 
-**P-2　PM 技能上傳成 claude.ai 帳號技能（安裝技能屬必須問）**
+**P-2　PM 技能上傳成 claude.ai 帳號技能**（依據：Legion `spec.md`「必須停下來問我」：安裝 skill 要問）
 - A：第一階段驗收通過後上傳為 `pm-manager-tw` ← **推薦**（之後每個 session 都能叫用，和 frontier-proposal-tw 同方式）
 - B：不上傳，只放在 `03_docs/skills/pm-manager-tw/`，需要時讓 session 讀檔
 - C：併進 dev-orchestrator-tw，不另立技能
 
-**P-3　額度用完時的「額度外」通知（需要新增 Windows 工作排程器項目＝系統設定）**
+**P-3　額度用完時的「額度外」通知**（依據：全域規則「改系統設定」；選項 A 要新增 Windows 工作排程器項目，選項 C 要 bot token）
 - A：Windows 工作排程器每 6 小時跑一個**不呼叫 Claude** 的檢查腳本，PM 或晨報超過 26 小時沒動就跳 Windows 通知（只在本機，回家才看得到）
 - B：不加；只在額度恢復後的第一份晨報／輪次報告第一行標出缺口並補報 ← **推薦**（第一階段先這樣，觀察一次實際缺口再說）
 - C：接 Telegram（要 bot token＝金鑰，且是對外服務）

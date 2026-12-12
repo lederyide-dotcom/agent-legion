@@ -178,3 +178,11 @@
 - 文件庫：vault.json 只在 D:\legion_design_tmp 產檔驗證、未發布、未 mark-published；由每小時排程發布
 - 待確認：正式庫有 2 個殘留測試 schema（test_d936ce757e、test_7186fe9a05），來源不明、未刪
 - 審查：code-reviewer 對 09fcdc0 必修 1（/next 證據）→ 60fb2f0 修正（inbox 規則段註明 /next 略過該節；實際 /next 技能執行未驗證）；複查必修 0。README 啟動段已補 task_events 只追加
+
+## 2026-12-13：產品開發經理 agent 設計（side session，分支 claude/pm-agent-design-f23b5b）
+- 設計稿 `03_docs/design_pm_agent.md`、第一階段 spec `03_docs/spec_pm_agent.md`；只寫文件，未改程式、排程、容器、DB
+- 推薦方案 A＋：判斷放 PM 技能（Claude Code 主 session），邊界與帳放 Legion 新子命令 `legion pm`（log、snapshot、rank、resources、lock、guard、metrics、report）＋只追加表 `pm_events`；不改 Legion 狀態機
+- code-reviewer 審查 0e007e7：必修 4（晨報缺口警示會天天誤報、新表只追加驗收判定不了、指標事件欄位未定義、27 條誤寫為已驗收）已修，建議 11 項除下一點外都採納
+- 未做：P-1～P-3 與第一階段 A 項未登記到 inbox.md——依 D22 規則 D 決策要在決定的同一個 commit 追加 E-Dn，且 inbox 改動會連動計畫圖與事實帳；合併本分支、David 回覆時再登記
+- 等 David：P-1 排程化、P-2 技能上傳、P-3 額度外通知（設計稿第 13 節）；第一階段開工不需要這三項
+- 前置：`03_docs/portfolio.md` 由主控 session 建立中；給主控的備註在設計稿第 12 節
