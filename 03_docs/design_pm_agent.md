@@ -53,7 +53,7 @@
 | Legion 事實帳 | `src/legion/facts.py`、DB `facts` 表 | inbox 歷次版本（D 決策何時提出、何時有結果 → 等人時間） | 否 |
 | Legion 任務 | DB `tasks`、`task_events`、`agent_runs`、`02_data/cost_ledger.csv` | WAIT_HUMAN、HALT、花費 | 否 |
 | **PM 帳本** | DB `pm_events`（新表，只追加） | PM 自己的派工、核對、請示、心跳 | **是**（唯一寫入處） |
-| **PM 輪次報告** | `vault/AI/reports/pm-<YYYY-MM-DD>-<HHMM>.md` | — | **是**（放這裡是為了讓既有每小時文件庫發布直接帶上手機，見 8.2） |
+| **PM 輪次報告** | `vault/AI/reports/pm-<YYYY-MM-DD>-<HHMMSS>-<round_id>.md` | — | **是**（放這裡是為了讓既有每小時文件庫發布直接帶上手機，見第 9 節） |
 
 ### 2.2 為什麼以 portfolio.md 為唯一跨專案清單，各專案檔案只當「新鮮度訊號」
 
@@ -192,7 +192,7 @@ repo（絕對路徑）：<D:\...>；分支／worktree：<名稱>
 - PM 的工具 `legion pm lock`（路徑一律由環境變數 `LEGION_HEAVY_LOCK` 提供，程式內**不寫預設值**、未設定就報錯：repo 有公開規劃，本機暫存路徑不進版控；PM 技能在自己呼叫時設定這個變數，並在派工說明裡把路徑交給子代理）：
   - 取鎖用「不存在才建立」的原子操作（`O_CREAT|O_EXCL`），內容寫 JSON：`owner`、`project`、`task`、`pid`、`acquired_at`、`ttl_min`（預設 90）。
   - 讀到**非 JSON 內容**（別的代理手寫的）也視為「有人持鎖」，用檔案修改時間算年齡。
-  - 超過 TTL 的鎖**不自動搶**；要加 `--steal-stale` 才會搶，並寫事件 `lock_steal`（含原持有者內容）。
+  - 超過 TTL 的鎖**不自動搶**；要加 `--steal-stale` 才會搶，並寫事件 `lock_steal`（含原持有者內容）。取鎖、放鎖也都入帳（`lock_acquire`／`lock_release`）。
   - 測試一律把 `LEGION_HEAVY_LOCK` 指到暫存路徑，不碰真實鎖檔。
 - 風險：這個路徑在某個 session 的 scratchpad 底下，重開機或清理可能被清掉（清掉＝鎖被意外釋放）。是否搬到持久位置是**跨代理的約定**，由主控 session 統一決定（見 12「給主控 session 的備註」）；PM 只照目前約定用。
 

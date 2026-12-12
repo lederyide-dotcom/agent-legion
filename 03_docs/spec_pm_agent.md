@@ -14,17 +14,17 @@ David 同時有多個專案（Legion、Open WebUI 工程文件問答檢查台、
 
 1. **`pm_events` 表**（Postgres，`src/legion/db.py` 的 DDL）
    - 欄位：`id BIGSERIAL`、`ts TIMESTAMPTZ DEFAULT clock_timestamp()`、`round_id TEXT`、`kind TEXT NOT NULL`、`project TEXT`、`item_id TEXT`、`detail JSONB NOT NULL DEFAULT '{}'`。
-   - CHECK 約束：`round_id` 只有 `lock_*` 事件可為空（子代理取放鎖時不一定知道輪次）；`item_id` 非空時必須符合 `^[A-Za-z0-9_-]+/.+$`（`<專案代號>/<編號>`，避免不同專案同編號被算成同一項），且 `project` 等於斜線前的代號。
+   - CHECK 約束：`round_id` 只有 `lock_*` 事件可為空（子代理取放鎖時不一定知道輪次），非空時必須符合 `^[A-Za-z0-9_-]+$`（會用在報告檔名）；`item_id` 非空時必須符合 `^[A-Za-z0-9_-]+/.+$`（`<專案代號>/<編號>`，避免不同專案同編號被算成同一項），且 `project` 等於斜線前的代號。專案代號以 portfolio.md 為準；不是英數時由解析器轉成英數代號並把對照寫進 `portfolio_contract_gap.md`。跨專案或 PM 自己的請示用保留代號 `pm`（例：`pm/P-1`）。
    - `kind` 以 **CHECK 約束**限定：`round_start`、`round_end`、`snapshot`、`rank`、`resources`、`lock_acquire`、`lock_release`、`lock_steal`、`dispatch`、`verify`、`review`、`close`、`ask`、`answer`、`guard`。
    - 只追加：trigger 擋 UPDATE／DELETE／TRUNCATE（沿用 `task_events`、`facts` 的做法）。
-2. **`legion pm log <kind> --round <id> [--item <專案>/<編號>] (--detail <json> | --detail-file <path>)`**：入帳；`project` 由 `--item` 斜線前的代號自動填入；依下方「事件欄位與指標公式」檢查必要欄位與格式，不符 exit 2、不寫入。大的 JSON 用 `--detail-file`（Windows 命令列長度有上限）。
+2. **`legion pm log <kind> [--round <id>，非 lock_* 事件必填] [--item <專案>/<編號>] (--detail <json> | --detail-file <path>)`**：入帳；`project` 由 `--item` 斜線前的代號自動填入；依下方「事件欄位與指標公式」檢查必要欄位與格式，不符 exit 2、不寫入。大的 JSON 用 `--detail-file`（Windows 命令列長度有上限）。
    - 共通規則：`snapshot`、`rank`、`resources`、`guard` 四個子命令都接 `--round <id>`；給了就把自己的 JSON 輸出直接寫進 `pm_events`（kind 同名），不經命令列傳 JSON。
 3. **`legion pm snapshot [--round <id>] [--out <path>]`**：讀 portfolio.md（路徑：環境變數 `LEGION_PORTFOLIO`，未設定時用 `<程式根目錄>/03_docs/portfolio.md`）＋每個專案的新鮮度訊號（`03_docs/spec.md` 未勾驗收數、最新 `02_data/verify_*.md` 日期、`progress.md` 最後 commit 時間、git 分支／HEAD／是否有未提交變更／領先預設分支數——有 `main` 用 `main`，否則 `master`，都沒有記 `null`）＋ Legion DB（WAIT_HUMAN、近 36 小時 HALT）＋ `pm_events`（上一輪時間與距今小時數、未關閉 dispatch、未回覆 ask 數與最久天數）。輸出 JSON。
    - git 一律 `git --no-optional-locks -C <絕對路徑>`，不得改到任何 repo 的 `.git/index`。
    - portfolio.md 缺專案代號或 repo 絕對路徑 → exit 2 並說明缺什麼；其他欄位缺 → 標 `missing`，依設計稿 2.3 的預設處理，不猜值（停滯天數缺「最後更新日期」時改用 repo 最後 commit 時間並標 `stale_source=repo`）。
 4. **`legion pm rank [--round <id>] [--snapshot <path>]`**（未給 `--snapshot` 時用同一輪最近一筆 `snapshot` 事件）：排出兩份清單——`ai_next`（AI 可做的項目，依序）與 `asks`（等 David 的項目，彙整用）。排序：①有期限者在前、期限近者先 → ②等人項目先進 `asks` → ③投入少、效益大者先（S／M／L 對 H／M／L）→ 同層停滯天數長者先 → 編號小者先。每項附非空的「排在這裡的理由」。
 5. **`legion pm resources [--round <id>]`**：GPU（`nvidia-smi`，沒有就 `null`、不報錯）、RAM、CPU（`psutil`，鎖版本補進 `pyproject.toml` 與 `requirements.lock`）、各磁碟剩餘；依設計稿 6.3 門檻輸出 `heavy_ok`、`gpu_ok` 與不通過原因。
-6. **`legion pm lock acquire|release|status [--round <id>]`**：鎖檔路徑**只**從環境變數 `LEGION_HEAVY_LOCK` 讀，程式內不寫預設、未設定 exit 2。原子建立（`O_CREAT|O_EXCL`）、JSON 內容（owner、project、task、pid、acquired_at、ttl_min）、非 JSON 內容視為有人持鎖（年齡用修改時間）、過期不自動搶（`--steal-stale` 才搶並入帳 `lock_steal`）、只有 `--owner` 相同者能 release。acquire／release／steal 都入帳（有 `--round` 就帶上，沒有則 `round_id` 為空）。
+6. **`legion pm lock acquire|release|status [--round <id>]`**：鎖檔路徑**只**從環境變數 `LEGION_HEAVY_LOCK` 讀，程式內不寫預設、未設定 exit 2。原子建立（`O_CREAT|O_EXCL`）、JSON 內容（owner、project、task、pid、acquired_at、ttl_min）、非 JSON 內容視為有人持鎖（年齡用修改時間）、過期不自動搶（`--steal-stale` 才搶並入帳 `lock_steal`）、只有 `--owner` 相同者能 release。acquire／release／steal 都入帳（有 `--round` 就帶上，沒有則 `round_id` 為空）。DB 無法連線時：取鎖若已建立鎖檔但入帳失敗，先刪掉剛建立的鎖檔再 exit 非 0（不留下無人釋放的鎖）；放鎖照常刪檔、入帳失敗只警告並 exit 0。
 7. **`legion pm guard --record|--check --round <id> [--expect <代號>:<分支>]`**：record 記下 portfolio 內每個 repo 的 HEAD、目前分支、`git status --porcelain` 雜湊；check 比對並列出變更的 repo（`--expect` 標出本輪預期會變的）；結果入帳 `guard`。
 8. **`legion pm metrics --week <YYYY-Www> [--append-metrics]`**：依下方公式算五項指標；`--append-metrics` 時追加到 `02_data/metrics.csv`（既有欄位 date、commit、metric、value、command）。
 9. **`legion pm report --round <id>`**：只讀該輪的 `pm_events`（snapshot、rank、resources、guard、dispatch／verify／review／close／ask 事件），整理成輪次報告，寫到 `<vault>/AI/reports/pm-<YYYY-MM-DD>-<HHMMSS>-<round_id>.md`（`<vault>` 依既有 `LEGION_VAULT`）；該輪缺 snapshot 或 rank 事件時 exit 2。
@@ -69,14 +69,14 @@ David 同時有多個專案（Legion、Open WebUI 工程文件問答檢查台、
 - 在本 spec 的實作分支改 `03_docs/inbox.md`。P-1～P-3 待掌舵列與本階段 A 項，於「本設計分支合併進 main」的同一個 commit 登記（只加待決列，不加 E-Dn；David 決定時再依 D22 補 E-Dn）。
 
 ## 驗收標準（必須能自動驗證）
-- [ ] **帳本只追加（測試 schema）**：pytest 驗證先 INSERT 一筆後，UPDATE、DELETE、TRUNCATE 都被 trigger 擋下；直接 SQL INSERT 不在清單內的 `kind`、非 `lock_*` 事件 `round_id` 為空、`item_id` 不含斜線、`project` 與 `item_id` 代號不符，都被 CHECK 擋下。
+- [ ] **帳本只追加（測試 schema）**：pytest 驗證先 INSERT 一筆後，UPDATE、DELETE、TRUNCATE 都被 trigger 擋下；直接 SQL INSERT 不在清單內的 `kind`、非 `lock_*` 事件 `round_id` 為空、`round_id` 含 `:` 或 `/`、`item_id` 不含斜線、`project` 與 `item_id` 代號不符，都被 CHECK 擋下。
 - [ ] **帳本只追加（正式庫）**：`legion init-db` 套用後，查 `pg_trigger` 確認 `pm_events` 的三個 trigger 都存在且啟用；在**單一交易內** INSERT 一筆 → UPDATE、DELETE、TRUNCATE 各自（用 SAVEPOINT）報錯 → ROLLBACK；交易前後 `pm_events` 筆數相同（本條在真實試跑前驗，預期為 0）。`task_events`、`facts` 筆數套用前後不變。結果寫 `02_data/verify_<日期>.md`。
-- [ ] **入帳欄位檢查**：pytest 依「事件欄位與指標公式」表逐 kind 列案例：缺任一必要欄位 → exit 2 且筆數不變；verify 三條一致性規則各一個違反案例 → exit 2；answer 找不到 ask 或 `answered_at` 早於 ask → exit 2；`--detail-file` 與 `--detail` 結果相同；完整 → exit 0 且讀回內容相同。
+- [ ] **入帳欄位檢查**：pytest 依「事件欄位與指標公式」表逐 kind 列案例：缺任一必要欄位 → exit 2 且筆數不變；verify 兩條必須成立的一致性規則各一個違反案例 → exit 2；answer 找不到 ask 或 `answered_at` 早於 ask → exit 2；`--detail-file` 與 `--detail` 結果相同；完整 → exit 0 且讀回內容相同。
 - [ ] **快照解析**：pytest 用暫存 git repo（含一個預設分支為 `master` 的）與 fixture portfolio.md 驗證：專案數、每專案分支／HEAD／dirty／verify 日期／領先數正確；缺 repo 路徑 → exit 2；缺期限等欄位 → 標 `missing` 且用預設值；缺最後更新日期 → `stale_source=repo`。
 - [ ] **自動入帳**：pytest 驗證 snapshot、rank、resources、guard 帶 `--round` 時各寫入一筆同名事件且 `detail` 等於該指令的 JSON 輸出；lock 不帶 `--round` 時事件 `round_id` 為空。
 - [ ] **快照唯讀**：pytest 驗證 snapshot 前後，fixture repo 的 `.git/index` 雜湊與修改時間不變、`git status --porcelain` 相同。
 - [ ] **排序規則**：pytest 表列至少 8 個案例（有期限 vs 無期限、期限遠近、等人項目、S/H vs L/L、同層停滯天數、同分比編號）逐一比對 `ai_next` 與 `asks` 的順序，且每項理由非空。
-- [ ] **鎖正確**：pytest 驗證：20 個並行行程同時 acquire 恰好 1 個成功；非 JSON 內容視為持鎖；過期不搶、`--steal-stale` 才搶且產生 `lock_steal` 事件；非持有者 release 失敗且檔案仍在；未設 `LEGION_HEAVY_LOCK` → exit 2。全部只用暫存路徑。
+- [ ] **鎖正確**：pytest 驗證：20 個並行行程同時 acquire 恰好 1 個成功；非 JSON 內容視為持鎖；過期不搶、`--steal-stale` 才搶且產生 `lock_steal` 事件；非持有者 release 失敗且檔案仍在；未設 `LEGION_HEAVY_LOCK` → exit 2。DB 不可用時取鎖失敗且不留鎖檔、放鎖仍刪檔。全部只用暫存路徑。
 - [ ] **資源檢查**：pytest 以替身驗證：沒有 `nvidia-smi` 時 `gpu=null` 且 exit 0；RAM 可用低於門檻時 `heavy_ok=false` 並附原因。實機跑一次 `legion pm resources`，輸出貼進 verify。`pip check` 通過、`requirements.lock` 含鎖定版本的 psutil。
 - [ ] **guard**：pytest 用 2 個暫存 repo：一個在 `--expect` 的分支 commit、另一個新增未追蹤檔 → check 只把後者列為「非預期變更」。
 - [ ] **指標可算**：pytest 用 fixture 事件（含跨週與台北時區週界、未回覆請示、同一項多次 verify、推翻案例、沒有 review 的項目、空分母、與 Legion `human_touch` 重疊的請示、兩個專案同編號（如 `legion/A1` 與 `owui/A1`）、`dropped` 項目、只有部分項目有美元、同一項多筆 answer）驗證五項指標等於手算值（手算過程寫在測試註解）；`--append-metrics` 追加的列欄位與 `metrics.csv` 表頭相同。
