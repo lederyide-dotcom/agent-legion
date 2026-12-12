@@ -1,12 +1,14 @@
 """【設計用，不是正式功能】事實帳延伸的試跑（03_docs/design_facts_ext_20261212.md）。
 
-只在暫存資料庫上跑：--dsn 必須指向臨時容器，連到正式 legion-db 的埠（55432）一律拒絕。
+只在暫存資料庫上跑：--dsn 解析後 host 必須是本機迴路位址、port 必須是 55499（臨時容器），其他一律拒絕；
+連上後 facts 表必須是空的才寫（正向確認不是正式庫）。
 1. task_events 回填：方案 A（任務狀態投影）、方案 B（事件原樣 1:1）在記憶體推導，算筆數、雜湊、示例；
-   再寫進暫存 DB 的 facts 表（source 加 -dryrun 後綴），確認 CHECK／trigger 都接受或擋下，讀回比對雜湊。
-2. 決策「當時預期」欄：只讀 git 歷史（不改 inbox.md），在記憶體模擬加欄／加節各會產生幾筆事實，
+   核對 A 能從 B 推導；再寫進暫存 DB 的 facts 表（source 加 -dryrun 後綴），確認 CHECK／trigger，讀回比對雜湊。
+2. detail 機密掃描（字樣、Windows 路徑、大小）與人類來源事件盤點。
+3. 決策「當時預期」欄：只讀 git 歷史（不改 inbox.md），在記憶體模擬加欄／加節各會產生幾筆事實，
    並查舊決策在「待掌舵」時期有沒有留下「建議」欄（可當事後補記的來源）。
 
-用法：.venv\\Scripts\\python.exe scripts\\design_facts_ext_dryrun.py --dsn postgresql://...:55499/legion --out 02_data\\x.json
+用法：.venv\\Scripts\\python.exe scripts\\design_facts_ext_dryrun.py --dsn postgresql://...@127.0.0.1:55499/legion --out 02_data\\x.json
 """
 from __future__ import annotations
 
@@ -14,20 +16,55 @@ import argparse
 import asyncio
 import hashlib
 import json
+import os
+import re
 import sys
 from collections import Counter
-from datetime import datetime, timedelta
+from collections.abc import Mapping
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
 import psycopg
+from psycopg.conninfo import conninfo_to_dict
 from psycopg.types.json import Jsonb
 from pydantic import BaseModel, ConfigDict
 
 from legion.db import Store
 from legion.facts import RowBody, Version, build_facts, load_versions_sync, revise_stats
 
-PROD_PORT = ":55432/"
+ALLOWED_PORT = 55499  # 只允許臨時容器
+ALLOWED_HOSTS = frozenset({"127.0.0.1", "localhost", "::1"})
+HUMAN_KINDS = frozenset({"human_touch", "steer_decision", "clarify_answered", "advisor_decision"})
+SECRET_RE = re.compile(r"token|password|passwd|secret|api[_-]?key|bearer|sk-[A-Za-z0-9]{8,}|ghp_[A-Za-z0-9]{8,}",
+                       re.IGNORECASE)
+WINPATH_RE = re.compile(r"[A-Za-z]:[\\/]{1,2}[^\s\"']+")
+
+
+class UnsafeTarget(ValueError):
+    """DSN 不是臨時容器。"""
+
+
+def check_target(dsn: str, env: Mapping[str, str] | None = None) -> tuple[str, int]:
+    """只解析、不連線。回傳 (host, port)；不是本機 55499 就丟 UnsafeTarget。
+    DSN 沒寫的 host／port 依 libpq 規則看 PGHOST／PGPORT，port 再沒有就是 5432。"""
+    env = os.environ if env is None else env
+    try:
+        d = conninfo_to_dict(dsn)
+    except psycopg.ProgrammingError as exc:
+        raise UnsafeTarget(f"DSN 無法解析：{exc}") from exc
+    if "service" in d or env.get("PGSERVICE") or env.get("PGSERVICEFILE"):
+        raise UnsafeTarget("不接受 service／PGSERVICE（目標不明）")
+    host = str(d.get("host") or env.get("PGHOST") or "")
+    hostaddr = str(d.get("hostaddr") or env.get("PGHOSTADDR") or "")
+    port_s = str(d.get("port") or env.get("PGPORT") or "5432")
+    if "," in host or "," in hostaddr or "," in port_s:
+        raise UnsafeTarget("不接受多主機 DSN")
+    if host not in ALLOWED_HOSTS or (hostaddr and hostaddr not in ALLOWED_HOSTS):
+        raise UnsafeTarget(f"host 必須是本機迴路位址（{host or '未指定＝Unix socket'}）")
+    if not port_s.isdigit() or int(port_s) != ALLOWED_PORT:
+        raise UnsafeTarget(f"port 必須是 {ALLOWED_PORT}（臨時容器），拿到 {port_s}")
+    return host, int(port_s)
 
 
 class EvFact(BaseModel):
@@ -62,7 +99,7 @@ def plan_a(events: list[dict[str, Any]]) -> list[EvFact]:
 
 
 def plan_b(events: list[dict[str, Any]]) -> list[EvFact]:
-    """事件原樣 1:1：每筆事件一個主體（key＝任務編號#事件編號），只有 assert，內容不做任何取捨。"""
+    """事件原樣 1:1：每筆事件一個主體（key＝任務編號#事件編號），只有 assert。"""
     return [EvFact(seq=i, kind="assert", key=f"{e['task_id']}#{e['id']}",
                    body={"task_id": e["task_id"], "event_id": e["id"], "kind": e["kind"],
                          "from_state": e["from_state"], "to_state": e["to_state"], "detail": e["detail"]},
@@ -71,18 +108,52 @@ def plan_b(events: list[dict[str, Any]]) -> list[EvFact]:
             for i, e in enumerate(events)]
 
 
+def a_from_b(b: list[EvFact]) -> list[EvFact]:
+    """只用 B 的事實（不看 task_events）推導 A：證明投影不必入帳。"""
+    events = [{"id": f.body["event_id"], "task_id": f.body["task_id"], "kind": f.body["kind"],
+               "from_state": f.body["from_state"], "to_state": f.body["to_state"], "ts": f.valid_from}
+              for f in b if f.body is not None]
+    return plan_a(events)
+
+
+def _utc(v: datetime | None) -> str | None:
+    return None if v is None else v.astimezone(timezone.utc).isoformat()
+
+
 def digest(facts: list[EvFact]) -> str:
-    text = json.dumps([f.model_dump(mode="json") for f in facts], ensure_ascii=False, sort_keys=True,
-                      separators=(",", ":"))
+    """canonical JSON（時間一律轉 UTC、鍵排序）的 sha256：不受連線時區影響。"""
+    rows = []
+    for f in facts:
+        d = f.model_dump(mode="json")
+        d["recorded_at"], d["valid_from"] = _utc(f.recorded_at), _utc(f.valid_from)
+        rows.append(d)
+    text = json.dumps(rows, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 
 def sample(f: EvFact) -> dict[str, Any]:
     d = f.model_dump(mode="json")
+    d["recorded_at"], d["valid_from"] = _utc(f.recorded_at), _utc(f.valid_from)
     if d["body"] and "detail" in d["body"]:
         s = json.dumps(d["body"]["detail"], ensure_ascii=False)
         d["body"]["detail"] = s if len(s) <= 80 else s[:80] + "…（截斷）"
     return d
+
+
+def scan_details(events: list[dict[str, Any]]) -> dict[str, Any]:
+    """入帳前機密掃描的試做：只回報命中數與事件 id，不輸出命中內容。"""
+    secret, winpath, size = [], [], 0
+    for e in events:
+        s = json.dumps(e["detail"], ensure_ascii=False)
+        size += len(s.encode("utf-8"))
+        if SECRET_RE.search(s):
+            secret.append(e["id"])
+        if WINPATH_RE.search(s):
+            winpath.append(e["id"])
+    human = [e for e in events if e["kind"] in HUMAN_KINDS]
+    return {"detail_bytes_utf8": size, "secret_pattern_hits": secret, "windows_path_hits": winpath,
+            "human_origin": len(human),
+            "human_origin_by": dict(Counter(str(e["detail"].get("by", "（無 by）") if isinstance(e["detail"], dict) else "（非物件）") for e in human))}
 
 
 async def write_and_readback(store: Store, source: str, facts: list[EvFact]) -> dict[str, Any]:
@@ -110,11 +181,11 @@ def expectation_analysis() -> dict[str, Any]:
     versions = load_versions_sync()
     facts, failures = build_facts(versions)
     cur = versions[-1]
-    # 現在的「已決定」表：D 開頭的列
     latest: dict[str, Any] = {}
     sec_headers: dict[int, tuple[str, ...]] = {}
     suggest: dict[str, tuple[str, str]] = {}  # D key → (最後一次在含「建議」欄的表裡記下的建議, commit 時間)
-    first_result: dict[str, str] = {}  # D key → 第一次出現在含「執行結果」欄的表的時間
+    # 「結果首次出現」＝該 D 列第一次位在含「執行結果」欄的表、且該欄非空白的那筆事實的 recorded_at
+    first_result: dict[str, str] = {}
     for f in facts:
         if f.kind == "section" and f.body is not None:
             sec_headers[int(f.key[1:])] = f.body.headers  # type: ignore[union-attr]
@@ -123,13 +194,12 @@ def expectation_analysis() -> dict[str, Any]:
         h = sec_headers.get(f.body.table, ())
         if "建議" in h:
             suggest[f.key] = (f.body.cells[h.index("建議")], f.recorded_at.isoformat())
-        if "執行結果" in h and f.key not in first_result:
+        if "執行結果" in h and f.body.cells[h.index("執行結果")].strip() and f.key not in first_result:
             first_result[f.key] = f.recorded_at.isoformat()
         latest[f.key] = f
     decided = sorted(k for k in first_result if k in latest)
     with_suggest = [k for k in decided if k in suggest and suggest[k][1] <= first_result[k]]
 
-    # 模擬方案 1：在「已決定」表的「決定」後加「當時預期」欄（舊列填「（當時未記）」）
     def add_column(text: str) -> str:
         out, in_tbl = [], False
         for line in text.split("\n"):
@@ -170,31 +240,38 @@ def expectation_analysis() -> dict[str, Any]:
 
 
 async def main(dsn: str, out: Path) -> int:
-    if PROD_PORT in dsn:
-        print("拒絕：這是正式 legion-db 的埠，試跑只能用暫存容器", file=sys.stderr)
+    try:
+        host, port = check_target(dsn)
+    except UnsafeTarget as exc:
+        print(f"拒絕：{exc}", file=sys.stderr)
         return 2
     store = await Store.connect(dsn, "legion")
     try:
+        cur = await store.conn.execute("SELECT count(*) AS n FROM facts")
+        row = await cur.fetchone()
+        if row is None or row["n"] != 0:
+            print(f"拒絕：目標的 facts 表不是空的（{row}），不像臨時容器", file=sys.stderr)
+            return 2
         cur = await store.conn.execute("SELECT * FROM task_events ORDER BY id")
         events = list(await cur.fetchall())
         cur = await store.conn.execute("SELECT id, state, step FROM tasks ORDER BY id")
         tasks = {r["id"]: r for r in await cur.fetchall()}
         a, b = plan_a(events), plan_b(events)
-        # 方案 A 的獨立核對：投影出的最後狀態＝tasks.state；每個任務的 revise 數＝tasks.step
         final: dict[str, str] = {}
         rev = Counter[str]()
         for f in a:
             final[f.key] = f.body["state"] if f.body else ""
             rev[f.key] += f.kind == "revise"
         a_check = {"final_state_mismatch": sorted(k for k, t in tasks.items() if final.get(k) != t["state"]),
-                   "step_mismatch": sorted(k for k, t in tasks.items() if rev[k] != t["step"])}
-        ts_monotonic = all(x["ts"] <= y["ts"] for x, y in zip(events, events[1:]))
+                   "step_mismatch": sorted(k for k, t in tasks.items() if rev[k] != t["step"]),
+                   "a_from_b_equal": digest(a_from_b(b)) == digest(a)}
         res: dict[str, Any] = {
             "generated_at": datetime.now().astimezone().isoformat(timespec="seconds"),
-            "dsn_port": dsn.rsplit(":", 1)[1].split("/")[0],
+            "target": {"host": host, "port": port},
             "task_events": len(events), "tasks": len(tasks),
             "event_kinds": dict(Counter(e["kind"] for e in events).most_common()),
-            "ts_monotonic_by_id": ts_monotonic,
+            "ts_monotonic_by_id": all(x["ts"] <= y["ts"] for x, y in zip(events, events[1:])),
+            "detail_scan": scan_details(events),
             "plan_a": {"facts": len(a), "by_kind": dict(Counter(f.kind for f in a)), "sha256": digest(a),
                        "sha256_rerun_equal": digest(plan_a(events)) == digest(a), "check": a_check,
                        "skipped_events": len(events) - len(a), "samples": [sample(f) for f in a[:5]]},

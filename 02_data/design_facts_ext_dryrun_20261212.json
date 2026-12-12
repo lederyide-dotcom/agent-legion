@@ -1,6 +1,9 @@
 {
-  "generated_at": "2026-12-12T16:55:39+08:00",
-  "dsn_port": "55499",
+  "generated_at": "2026-12-12T17:06:26+08:00",
+  "target": {
+    "host": "127.0.0.1",
+    "port": 55499
+  },
   "task_events": 232,
   "tasks": 19,
   "event_kinds": {
@@ -19,17 +22,40 @@
     "clarify_answered": 1
   },
   "ts_monotonic_by_id": true,
+  "detail_scan": {
+    "detail_bytes_utf8": 31918,
+    "secret_pattern_hits": [],
+    "windows_path_hits": [
+      4,
+      8,
+      40,
+      68,
+      204
+    ],
+    "human_origin": 12,
+    "human_origin_by": {
+      "User": 2,
+      "claude（David 授權：人只掌舵）": 1,
+      "David": 3,
+      "David（chat 核准 D11）": 1,
+      "David（chat：依你建議＝核准第 17 行只追加元素）": 2,
+      "claude（David 授權）": 1,
+      "david": 1,
+      "（無 by）": 1
+    }
+  },
   "plan_a": {
     "facts": 186,
     "by_kind": {
       "assert": 19,
       "revise": 167
     },
-    "sha256": "e6fc0b50c6dc227cb19d3f77a647e9ff465eb69bd5f75eb9264fdcb2b36ca895",
+    "sha256": "1841ac65e677b9b986c73dd5554c868a3ffec7b716f71736c83cce7d8a906269",
     "sha256_rerun_equal": true,
     "check": {
       "final_state_mismatch": [],
-      "step_mismatch": []
+      "step_mismatch": [],
+      "a_from_b_equal": true
     },
     "skipped_events": 46,
     "samples": [
@@ -42,9 +68,9 @@
           "from": null,
           "event_id": 1
         },
-        "recorded_at": "2026-11-11T12:28:38.030528Z",
+        "recorded_at": "2026-11-11T12:28:38.030528+00:00",
         "source_ref": "task_events:1",
-        "valid_from": "2026-11-11T12:28:38.030528Z",
+        "valid_from": "2026-11-11T12:28:38.030528+00:00",
         "valid_known": true,
         "supersedes": null
       },
@@ -57,9 +83,9 @@
           "from": "INBOX",
           "event_id": 2
         },
-        "recorded_at": "2026-11-11T12:28:38.052540Z",
+        "recorded_at": "2026-11-11T12:28:38.052540+00:00",
         "source_ref": "task_events:2",
-        "valid_from": "2026-11-11T12:28:38.052540Z",
+        "valid_from": "2026-11-11T12:28:38.052540+00:00",
         "valid_known": true,
         "supersedes": 0
       },
@@ -72,9 +98,9 @@
           "from": "PLAN",
           "event_id": 3
         },
-        "recorded_at": "2026-11-11T12:29:18.438261Z",
+        "recorded_at": "2026-11-11T12:29:18.438261+00:00",
         "source_ref": "task_events:3",
-        "valid_from": "2026-11-11T12:29:18.438261Z",
+        "valid_from": "2026-11-11T12:29:18.438261+00:00",
         "valid_known": true,
         "supersedes": 1
       },
@@ -87,9 +113,9 @@
           "from": "SPEC_REVIEW",
           "event_id": 4
         },
-        "recorded_at": "2026-11-11T12:29:33.744810Z",
+        "recorded_at": "2026-11-11T12:29:33.744810+00:00",
         "source_ref": "task_events:4",
-        "valid_from": "2026-11-11T12:29:33.744810Z",
+        "valid_from": "2026-11-11T12:29:33.744810+00:00",
         "valid_known": true,
         "supersedes": 2
       },
@@ -102,9 +128,9 @@
           "from": "PLAN",
           "event_id": 5
         },
-        "recorded_at": "2026-11-11T12:30:09.820030Z",
+        "recorded_at": "2026-11-11T12:30:09.820030+00:00",
         "source_ref": "task_events:5",
-        "valid_from": "2026-11-11T12:30:09.820030Z",
+        "valid_from": "2026-11-11T12:30:09.820030+00:00",
         "valid_known": true,
         "supersedes": 3
       }
@@ -121,7 +147,7 @@
     "by_kind": {
       "assert": 232
     },
-    "sha256": "4f5208e5b9200e11e5178bb11884550b1af95ae04fd1e3cd3e18801befdf7cb8",
+    "sha256": "bcb323dba6c09b14ed0d8820bbb59e57145af050941c74e222375d7cc0f3f84e",
     "sha256_rerun_equal": true,
     "samples": [
       {
@@ -136,9 +162,9 @@
           "to_state": "INBOX",
           "detail": "{\"title\": \"實戰 A：PipeAI_wmt 架構與測試缺口健檢\"}"
         },
-        "recorded_at": "2026-11-11T12:28:38.030528Z",
+        "recorded_at": "2026-11-11T12:28:38.030528+00:00",
         "source_ref": "task_events:1",
-        "valid_from": "2026-11-11T12:28:38.030528Z",
+        "valid_from": "2026-11-11T12:28:38.030528+00:00",
         "valid_known": true,
         "supersedes": null
       },
@@ -154,9 +180,9 @@
           "to_state": "PLAN",
           "detail": "{}"
         },
-        "recorded_at": "2026-11-11T12:28:38.052540Z",
+        "recorded_at": "2026-11-11T12:28:38.052540+00:00",
         "source_ref": "task_events:2",
-        "valid_from": "2026-11-11T12:28:38.052540Z",
+        "valid_from": "2026-11-11T12:28:38.052540+00:00",
         "valid_known": true,
         "supersedes": null
       },
@@ -172,9 +198,9 @@
           "to_state": "SPEC_REVIEW",
           "detail": "{\"risk\": \"high\"}"
         },
-        "recorded_at": "2026-11-11T12:29:18.438261Z",
+        "recorded_at": "2026-11-11T12:29:18.438261+00:00",
         "source_ref": "task_events:3",
-        "valid_from": "2026-11-11T12:29:18.438261Z",
+        "valid_from": "2026-11-11T12:29:18.438261+00:00",
         "valid_known": true,
         "supersedes": null
       },
@@ -190,9 +216,9 @@
           "to_state": "PLAN",
           "detail": "{\"findings\": [\"矛盾：目標寫「報告以文字產出（不寫檔）」，但驗收指令 `python -m legion.checks report \\\"D:/2…（截斷）"
         },
-        "recorded_at": "2026-11-11T12:29:33.744810Z",
+        "recorded_at": "2026-11-11T12:29:33.744810+00:00",
         "source_ref": "task_events:4",
-        "valid_from": "2026-11-11T12:29:33.744810Z",
+        "valid_from": "2026-11-11T12:29:33.744810+00:00",
         "valid_known": true,
         "supersedes": null
       },
@@ -208,9 +234,9 @@
           "to_state": "SPEC_REVIEW",
           "detail": "{\"risk\": \"high\"}"
         },
-        "recorded_at": "2026-11-11T12:30:09.820030Z",
+        "recorded_at": "2026-11-11T12:30:09.820030+00:00",
         "source_ref": "task_events:5",
-        "valid_from": "2026-11-11T12:30:09.820030Z",
+        "valid_from": "2026-11-11T12:30:09.820030+00:00",
         "valid_known": true,
         "supersedes": null
       }
