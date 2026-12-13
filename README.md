@@ -445,7 +445,9 @@ vault/           Obsidian vault 骨架；任務紀錄在執行時產生，不進
 03_docs/         spec.md（v0.4）、spec_v0.5.md、progress.md（進度與事故紀錄）、inbox.md（任務收件匣）、
                  inbox_page.html（收件匣互動頁，已停用）、vault_page.html（手機文件庫）、sharing_and_citation.md（分享與引用規範）、
                  public_release_license.md（公開版授權方案）、spec_clarify.md、spec_phone_idea.md、
-                 phone_idea_page.html（手機想法投遞頁）、spec_scout.md
+                 phone_idea_page.html（手機想法投遞頁）、spec_scout.md、
+                 portfolio.md（跨專案總表，PM agent 只讀）、design_pm_agent.md、spec_pm_agent.md（PM agent 設計與第一階段 spec）、
+                 skills/（frontier-proposal-tw、dev-orchestrator-tw 的 repo 版本，上傳 claude.ai 後才生效）
 LICENSE、NOTICE、CITATION.cff   授權、作者與出處標示、引用格式
 reports/         研究報告
 ```

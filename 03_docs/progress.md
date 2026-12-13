@@ -188,3 +188,10 @@
 - 前置：`03_docs/portfolio.md` 由主控 session 建立中；給主控的備註在設計稿第 12 節
 - 複查 e91d1fa：上輪必修 4 項確認解決；新引入必修 3（報告取不到該輪排序、鎖事件無輪次、item_id 跨專案撞號）與建議 6 項已修（spec v0.3）
 - 第三次複查 01f7021：必修 0；建議 5 項與小事 3 項一併修正（round_id 格式、保留代號 pm、鎖遇 DB 不可用的處理、一致性規則條數、設計稿報告檔名）
+
+## 2026-12-13：跨專案總表與總指揮技能 v2（主控 session）
+- 新增 `03_docs/portfolio.md`：legion／owui／airq 三專案，格式約定寫在檔頭（只有 `## <小寫代號>` 是專案節、欄位值不帶括號說明、待辦表 8 欄、只有 ✅ 列投入效益可填「—」）。PM agent（A27）只讀此檔；第一階段由主控維護。（inbox A27「要等主控建好 portfolio.md」→ 已建立）
+- 新增 `03_docs/skills/dev-orchestrator-tw/SKILL.md`（v2）：改寫成 Claude Code 桌面主對話當總指揮；加入主控自己重跑核對、跨專案重工作鎖（規則對齊 spec_pm_agent 第 6 點：JSON、不接手別人的鎖）、正式資料保護（DSN 白名單、ROLLBACK 驗證）、權限視窗處理、TCP 動態埠排錯；第 7 節對齊全域 CLAUDE.md 與 git.md（任何 push 都問，例外只有記憶記載的空品 `claude/*`），保留原版 WSL 隔離與「放寬安全檢查要問」。三個被 PM 引用的節名未改。
+- **v2 只在 repo，claude.ai 帳號技能仍是 v1，要 David 上傳才生效**（portfolio L9）。
+- code-reviewer 第一次審查：必修 8 項（portfolio 5、SKILL 3）已全部修正；建議項多數已處理（README 專案結構補列、owui 漏列兩項補上、不寫 GitHub 帳號名）。
+- 同日其他：空品 v3.4.0 發布（airq 00ea810，線上實測通過）；Legion main push 20 個 commit（eb39341）；David 選 D23 A、D24 A、D25 B（記錄在 claude/pm-phase1 的 inbox，待合併）；owui 3000 埠修復（owui 7391bce）。
