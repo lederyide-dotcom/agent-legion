@@ -39,7 +39,6 @@ LOCK_KINDS = ("lock_acquire", "lock_release", "lock_steal")
 AUTO_KINDS = ("snapshot", "rank", "resources", "guard")  # 由各子命令 --round 自動寫入
 USAGE_FIELDS = ("tokens", "duration_s", "cost_usd")
 ROUND_RE = re.compile(r"^[A-Za-z0-9_-]+$")
-CODE_RE = re.compile(r"^[A-Za-z0-9_-]+$")
 ITEM_RE = re.compile(r"^([A-Za-z0-9_-]+)/(.+)$")
 DEFAULT_TTL_MIN = 90
 RESERVED_CODE = "pm"  # 跨專案或 PM 自己的請示（例：pm/P-1）
@@ -191,22 +190,12 @@ async def fetch_events(store: Store, round_id: str | None = None, kinds: Iterabl
 
 
 # ───────────────────────────── 總表 ─────────────────────────────
+# 格式以 03_docs/portfolio.md 開頭的「格式約定」為準（主控 session 維護）：
+#   `## <代號>` 為專案節（代號符合 ^[a-z0-9-]+$）；節內「- 欄位：值」（全形冒號）；每節一張待辦表，
+#   欄位固定「編號 | 內容 | 狀態 | 期限 | 等誰 | 投入 | 效益 | 依據」。
 
-ALIASES: dict[str, tuple[str, ...]] = {
-    "code": ("代號", "專案代號", "code", "key"),
-    "repo": ("repo", "repo 路徑", "repo路徑", "路徑", "位置", "path"),
-    "public": ("公開", "是否公開", "public"),
-    "protected": ("不可碰", "不可動", "保護分支", "不可碰的分支", "protected"),
-    "id": ("編號", "#", "id", "項目編號"),
-    "project": ("專案", "專案代號", "project"),
-    "title": ("內容", "項目", "任務", "待辦", "title"),
-    "status": ("狀態", "status"),
-    "deadline": ("期限", "到期", "deadline", "due"),
-    "waiting": ("等誰", "等待", "waiting", "owner"),
-    "effort": ("投入", "預估投入", "effort"),
-    "value": ("效益", "value"),
-    "updated": ("最後更新", "更新", "updated"),
-}
+PROJECT_HEAD = re.compile(r"^## ([a-z0-9-]+)\s*$")
+ITEM_COLS = ["編號", "內容", "狀態", "期限", "等誰", "投入", "效益", "依據"]
 EFFORT_W = {"S": 1, "M": 2, "L": 3}
 VALUE_W = {"H": 3, "M": 2, "L": 1}
 
@@ -215,8 +204,11 @@ class Project(BaseModel):
     code: str
     name: str
     repo: Path
+    default_branch: str | None = None
     public: bool = True
     protected: list[str] = Field(default_factory=list)
+    goal: str = ""
+    updated: date | None = None
     missing: list[str] = Field(default_factory=list)
 
 
@@ -230,12 +222,23 @@ class Item(BaseModel):
     effort: str = "M"
     value: str = "M"
     updated: date | None = None
+    basis: str = ""
     missing: list[str] = Field(default_factory=list)
 
     @property
     def done(self) -> bool:
-        s = self.status.lower()
-        return "✅" in self.status or "完成" in self.status or s in ("done", "closed")
+        return "✅" in self.status
+
+    @property
+    def phase(self) -> str:
+        """done／in_progress（🔄）／blocked（⛔）／todo"""
+        if self.done:
+            return "done"
+        if "🔄" in self.status:
+            return "in_progress"
+        if "⛔" in self.status:
+            return "blocked"
+        return "todo"
 
 
 class Portfolio(BaseModel):
@@ -248,126 +251,95 @@ def _cells(line: str) -> list[str]:
     return [c.strip() for c in line.strip().strip("|").split("|")]
 
 
-def _tables(text: str) -> list[list[dict[str, str]]]:
-    out: list[list[dict[str, str]]] = []
-    lines = text.splitlines()
-    i = 0
-    while i < len(lines) - 1:
-        if lines[i].lstrip().startswith("|") and re.match(r"^\s*\|?\s*:?-{3,}", lines[i + 1]):
-            head = _cells(lines[i])
-            rows, j = [], i + 2
-            while j < len(lines) and lines[j].lstrip().startswith("|"):
-                c = _cells(lines[j])
-                rows.append(dict(zip(head, c + [""] * (len(head) - len(c)))))
-                j += 1
-            out.append(rows)
-            i = j
-        else:
-            i += 1
-    return out
-
-
-def _field(row: dict[str, str], key: str) -> str | None:
-    for h, v in row.items():
-        hn = h.strip().lower()
-        if hn in ALIASES[key]:
-            return v.strip()
-    return None
-
-
-def _has(rows: list[dict[str, str]], key: str) -> bool:
-    return bool(rows) and any(h.strip().lower() in ALIASES[key] for h in rows[0])
-
-
 def _date(v: str | None) -> date | None:
     if not v:
         return None
-    m = re.search(r"(\d{4})[-/](\d{1,2})[-/](\d{1,2})", v)
+    m = re.search(r"(\d{4})-(\d{1,2})-(\d{1,2})", v)
     return date(int(m.group(1)), int(m.group(2)), int(m.group(3))) if m else None
 
 
-def _ascii_code(name: str, repo: Path, taken: set[str]) -> str:
-    base = name if CODE_RE.match(name) else re.sub(r"[^A-Za-z0-9_-]+", "-", repo.name).strip("-").lower() or "proj"
-    code, n = base, 2
-    while code in taken or code == RESERVED_CODE:
-        code, n = f"{base}-{n}", n + 1
-    return code
+def _abs_windows_or_posix(p: str) -> bool:
+    return bool(re.match(r"^[A-Za-z]:[\\/]", p)) or (sys.platform != "win32" and p.startswith("/"))
 
 
 def parse_portfolio(text: str) -> Portfolio:
-    """從 portfolio.md 的表格讀專案與待辦。專案表＝有 repo 欄；待辦表＝有編號與內容欄。
-
-    缺專案代號或 repo 絕對路徑 → PMError（沒有就無法運作）；其他欄位缺 → 預設值並記在 missing／gaps，不猜值。
-    """
+    """缺 repo 絕對路徑 → PMError；其他欄位缺 → 預設值並記在 missing／gaps，不猜值。"""
+    sections: list[tuple[str, list[str]]] = []
+    for line in text.splitlines():
+        m = PROJECT_HEAD.match(line)
+        if m:
+            sections.append((m.group(1), []))
+        elif re.match(r"^#+\s", line):
+            sections.append(("", []))  # 其他標題（說明節）：結束前一個專案節，本節不算專案
+        elif sections:
+            sections[-1][1].append(line)
     projects: list[Project] = []
     items: list[Item] = []
     gaps: list[str] = []
-    names: dict[str, str] = {}  # 原名 → 英數代號
-    tables = _tables(text)
-    for rows in tables:
-        if not _has(rows, "repo"):
+    for code, lines in sections:
+        if not code:
             continue
-        for r in rows:
-            name = _field(r, "code") or _field(r, "project")
-            repo = (_field(r, "repo") or "").strip("` ")
-            if not name:
-                raise PMError(f"portfolio.md 專案表有一列缺專案代號：{r}")
-            if not repo or not (Path(repo).is_absolute() and not repo.startswith("/")):
-                raise PMError(f"portfolio.md 專案 {name} 缺 repo 絕對路徑（讀到：{repo or '空白'}）")
-            code = _ascii_code(name, Path(repo), {p.code for p in projects})
-            if code != name:
-                gaps.append(f"專案代號「{name}」不是英數，帳本改用 `{code}`")
-            names[name] = code
-            missing: list[str] = []
-            pub = _field(r, "public")
-            if pub is None or pub == "":
-                missing.append("public")
-            public = True if not pub else not re.search(r"否|no|false|私|private", pub, re.I)
-            prot = _field(r, "protected")
-            if prot is None:
-                missing.append("protected")
-            protected = [x.strip(" `") for x in re.split(r"[、,，;；\s]+", prot or "") if x.strip(" `")]
-            projects.append(Project(code=code, name=name, repo=Path(repo), public=public, protected=protected,
-                                    missing=missing))
+        fields: dict[str, str] = {}
+        table: list[list[str]] = []
+        head: list[str] | None = None
+        for ln in lines:
+            fm = re.match(r"^- ([^：]+)：(.*)$", ln.strip())
+            if fm and head is None:
+                fields[fm.group(1).strip()] = fm.group(2).strip()
+            elif ln.lstrip().startswith("|"):
+                cells = _cells(ln)
+                if head is None:
+                    head = cells
+                elif not all(re.fullmatch(r":?-{3,}:?", c) for c in cells):
+                    table.append(cells)
+        repo = fields.get("repo", "").strip("` ")
+        if not repo or not _abs_windows_or_posix(repo):
+            raise PMError(f"portfolio.md 專案 {code} 缺 repo 絕對路徑（讀到：{repo or '空白'}）")
+        missing = [k for k in ("名稱", "預設分支", "公開", "不可碰", "最後更新") if not fields.get(k)]
+        pub = fields.get("公開", "")
+        if pub and pub not in ("是", "否"):
+            gaps.append(f"{code} 的「公開」應為是／否，讀到「{pub}」，視為公開")
+        prot_raw = fields.get("不可碰", "")
+        protected = [] if prot_raw in ("", "無") else [x.strip(" `") for x in prot_raw.split(",") if x.strip(" `")]
+        updated = _date(fields.get("最後更新"))
+        projects.append(Project(code=code, name=fields.get("名稱", code), repo=Path(repo),
+                                default_branch=fields.get("預設分支") or None, public=(pub != "否"),
+                                protected=protected, goal=fields.get("目前目標", ""), updated=updated,
+                                missing=missing))
+        if head is None:
+            gaps.append(f"{code} 沒有待辦表")
+            continue
+        if head != ITEM_COLS:
+            raise PMError(f"portfolio.md 專案 {code} 的待辦表欄位應為「{' | '.join(ITEM_COLS)}」，讀到「{' | '.join(head)}」")
+        seen: set[str] = set()
+        for row in table:
+            r = dict(zip(ITEM_COLS, row + [""] * (len(ITEM_COLS) - len(row))))
+            num = r["編號"]
+            if not num or not r["內容"]:
+                continue
+            if num in seen:
+                raise PMError(f"portfolio.md 專案 {code} 的待辦編號重複：{num}")
+            seen.add(num)
+            it_missing: list[str] = []
+            eff, val = r["投入"].upper()[:1], r["效益"].upper()[:1]
+            if eff not in EFFORT_W:
+                if "✅" not in r["狀態"]:
+                    it_missing.append("effort")
+                eff = "M"
+            if val not in VALUE_W:
+                if "✅" not in r["狀態"]:
+                    it_missing.append("value")
+                val = "M"
+            wait = r["等誰"] or "AI"
+            if not r["等誰"]:
+                it_missing.append("waiting")
+            if updated is None:
+                it_missing.append("updated")
+            items.append(Item(id=f"{code}/{num}", project=code, title=r["內容"], status=r["狀態"],
+                              deadline=_date(r["期限"]), waiting=wait, effort=eff, value=val, updated=updated,
+                              basis=r["依據"], missing=it_missing))
     if not projects:
-        raise PMError("portfolio.md 找不到專案表（需要一張含「代號」與「repo」欄的表格）")
-    by_any = {**names, **{p.code: p.code for p in projects}}
-    for rows in tables:
-        if _has(rows, "repo") or not (_has(rows, "id") and _has(rows, "title")):
-            continue
-        for r in rows:
-            raw_id = _field(r, "id") or ""
-            title = _field(r, "title") or ""
-            if not raw_id or not title:
-                continue
-            proj_name = _field(r, "project") or ""
-            if "/" in raw_id:
-                proj_name, num = raw_id.split("/", 1)
-            else:
-                num = raw_id
-            code = by_any.get(proj_name)
-            if code is None:
-                gaps.append(f"待辦 {raw_id} 的專案「{proj_name or '空白'}」不在專案表，略過")
-                continue
-            missing = []
-            dl_raw, wait, eff, val, upd = (_field(r, k) for k in ("deadline", "waiting", "effort", "value", "updated"))
-            if dl_raw is None:
-                missing.append("deadline")
-            if wait is None or wait == "":
-                missing.append("waiting")
-            eff_u = (eff or "").strip().upper()[:1]
-            val_u = (val or "").strip().upper()[:1]
-            if eff_u not in EFFORT_W:
-                missing.append("effort")
-                eff_u = "M"
-            if val_u not in VALUE_W:
-                missing.append("value")
-                val_u = "M"
-            if _date(upd) is None:
-                missing.append("updated")
-            items.append(Item(id=f"{code}/{num}", project=code, title=title, status=_field(r, "status") or "",
-                              deadline=_date(dl_raw), waiting=wait or "AI", effort=eff_u, value=val_u,
-                              updated=_date(upd), missing=missing))
+        raise PMError("portfolio.md 找不到專案節（需要符合「## <代號>」且有「- repo：<絕對路徑>」）")
     return Portfolio(projects=projects, items=items, gaps=gaps)
 
 
@@ -419,12 +391,12 @@ def _default_branch(repo: Path) -> str | None:
     return None
 
 
-def project_signals(repo: Path) -> dict[str, Any]:
+def project_signals(repo: Path, default_branch: str | None = None) -> dict[str, Any]:
     st = repo_state(repo)
     if not st.get("exists") or "error" in st:
         return st
     out = dict(st)
-    base = _default_branch(repo)
+    base = default_branch or _default_branch(repo)
     out["default_branch"] = base
     try:
         out["ahead_default"] = int(git(repo, "rev-list", "--count", f"{base}..HEAD").strip()) if base else None
@@ -478,7 +450,7 @@ async def snapshot(store: Store | None, pf: Portfolio, today: date | None = None
     today = today or now_tpe().date()
     projects = []
     for p in pf.projects:
-        sig = await asyncio.to_thread(project_signals, p.repo)
+        sig = await asyncio.to_thread(project_signals, p.repo, p.default_branch)
         items = []
         for it in pf.items:
             if it.project != p.code:
@@ -488,9 +460,11 @@ async def snapshot(store: Store | None, pf: Portfolio, today: date | None = None
             else:
                 lc = _parse_iso(sig.get("last_commit"))
                 stale, src = ((today - lc.astimezone(TPE).date()).days if lc else None), "repo"
-            items.append({**it.model_dump(mode="json"), "done": it.done, "stale_days": stale, "stale_source": src})
+            items.append({**it.model_dump(mode="json"), "done": it.done, "phase": it.phase, "stale_days": stale,
+                          "stale_source": src})
         projects.append({"code": p.code, "name": p.name, "repo": str(p.repo), "public": p.public,
-                         "protected": p.protected, "missing": p.missing, "signals": sig, "items": items})
+                         "protected": p.protected, "goal": p.goal, "missing": p.missing, "signals": sig,
+                         "items": items})
     out: dict[str, Any] = {"at": now_tpe().isoformat(timespec="seconds"), "today": today.isoformat(),
                            "portfolio_gaps": pf.gaps, "projects": projects}
     if store is not None:
@@ -511,33 +485,40 @@ def _natural(s: str) -> list[Any]:
 
 
 def rank(snap: dict[str, Any]) -> dict[str, Any]:
-    """①有期限者在前、近者先 → ②等 David 的進 asks → ③投入少效益大 → 停滯久者先 → 編號小者先。"""
+    """①有期限者在前、近者先 → ②等 David 的進 asks → ③投入少效益大 → 停滯久者先 → 編號小者先。
+
+    🔄 進行中的另列 in_progress（已派出，不重複派）；⛔ 被擋或等外部的列 blocked；✅ 不排。
+    """
     today = date.fromisoformat(snap["today"])
-    ai, asks, blocked = [], [], []
+    lists: dict[str, list[dict[str, Any]]] = {"ai_next": [], "asks": [], "in_progress": [], "blocked": []}
     for p in snap["projects"]:
         for it in p["items"]:
-            if it["done"]:
+            phase = it.get("phase") or ("done" if it["done"] else "todo")
+            if phase == "done":
                 continue
             kind = _waiting_kind(it["waiting"])
             dl = date.fromisoformat(it["deadline"]) if it["deadline"] else None
             score = VALUE_W[it["value"]] / EFFORT_W[it["effort"]]
             stale = it["stale_days"] if it["stale_days"] is not None else -1
             key = (dl is None, dl or date.max, -score, -stale, _natural(it["id"]))
-            why = []
-            why.append(f"期限 {dl.isoformat()}（剩 {(dl - today).days} 天）" if dl else "無期限")
-            why.append(f"投入 {it['effort']}／效益 {it['value']}（分數 {score:.2f}）")
-            why.append(f"停滯 {it['stale_days']} 天（來源 {it['stale_source']}）" if it["stale_days"] is not None
-                       else "停滯天數未知")
-            row = {"id": it["id"], "title": it["title"], "project": p["code"], "waiting": it["waiting"],
-                   "reason": "；".join(why), "_key": key}
-            (asks if kind == "david" else blocked if kind == "external" else ai).append(row)
+            why = [f"期限 {dl.isoformat()}（剩 {(dl - today).days} 天）" if dl else "無期限",
+                   f"投入 {it['effort']}／效益 {it['value']}（分數 {score:.2f}）",
+                   f"停滯 {it['stale_days']} 天（來源 {it['stale_source']}）" if it["stale_days"] is not None
+                   else "停滯天數未知"]
+            if kind == "david":
+                target, why = "asks", ["等 David 處理，彙整進本輪請示", *why]
+            elif phase == "in_progress":
+                target, why = "in_progress", ["進行中（已派出，不重複派）", *why]
+            elif phase == "blocked" or kind == "external":
+                target, why = "blocked", ["被擋或等外部", *why]
+            else:
+                target = "ai_next"
+            lists[target].append({"id": it["id"], "title": it["title"], "project": p["code"],
+                                  "waiting": it["waiting"], "reason": "；".join(why), "_key": key})
     out = {}
-    for name, rows in (("ai_next", ai), ("asks", asks), ("blocked", blocked)):
+    for name, rows in lists.items():
         rows.sort(key=lambda r: r["_key"])
         out[name] = [{k: v for k, v in r.items() if k != "_key"} | {"order": i + 1} for i, r in enumerate(rows)]
-    if out["asks"]:
-        for r in out["asks"]:
-            r["reason"] = "等 David 處理，彙整進本輪請示；" + r["reason"]
     return out
 
 
@@ -882,8 +863,10 @@ def render_report(round_id: str, events: list[dict[str, Any]]) -> str:
     lines += [f"{r['order']}. `{r['id']}` {r['title']}：{r['reason']}" for r in rk["ai_next"][:15]] or ["（無）"]
     lines += ["", "## 等 David", ""]
     lines += [f"- `{r['id']}` {r['title']}：{r['reason']}" for r in rk["asks"]] or ["- （無）"]
+    if rk.get("in_progress"):
+        lines += ["", "## 進行中（已派出）", "", *[f"- `{r['id']}` {r['title']}" for r in rk["in_progress"]]]
     if rk.get("blocked"):
-        lines += ["", "## 等外部", "", *[f"- `{r['id']}` {r['title']}" for r in rk["blocked"]]]
+        lines += ["", "## 被擋或等外部", "", *[f"- `{r['id']}` {r['title']}" for r in rk["blocked"]]]
     if asks:
         lines += ["", "## 本輪請示（一次彙整）", ""]
         for e in asks:

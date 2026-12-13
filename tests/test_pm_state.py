@@ -39,20 +39,42 @@ def make_repo(path: Path, branch: str = "main", files: dict[str, str] | None = N
     return path
 
 
-def portfolio_text(a: Path, b: Path, extra_rows: str = "") -> str:
-    return f"""# 專案總表
+def portfolio_text(a: Path, b: Path, air_updated: str = "2026-12-10", extra_air_rows: str = "") -> str:
+    """與 03_docs/portfolio.md 的格式約定相同：## 代號、- 欄位：值、固定欄位待辦表。"""
+    return f"""# 專案總表（portfolio）
 
-| 代號 | repo | 公開 | 不可碰 |
-|---|---|---|---|
-| legion | {a} | 否 | |
-| 空品 | {b} | 是 | claude/optimize-2027 |
+### 格式約定
+- 這節不是專案（標題不是 ## 代號）
 
-| 編號 | 專案 | 內容 | 狀態 | 期限 | 等誰 | 投入 | 效益 | 最後更新 |
-|---|---|---|---|---|---|---|---|---|
-| A1 | legion | 有期限的事 | ⏳ | 2026-12-20 | AI | L | L | 2026-12-10 |
-| A2 | 空品 | 等 David 決定 | ⏳ | | David | S | H | 2026-12-01 |
-| A3 | legion | 已完成 | ✅ | | AI | S | H | 2026-12-01 |
-{extra_rows}"""
+| 編號 | 內容 | 狀態 | 期限 | 等誰 | 投入 | 效益 | 依據 |
+|---|---|---|---|---|---|---|---|
+| X1 | 說明節裡的表格不算待辦 | ⏳ | — | AI | S | H | — |
+
+## legion
+- 名稱：Legion
+- repo：{a}
+- 預設分支：main
+- 公開：否
+- 不可碰：無
+- 最後更新：2026-12-10
+
+| 編號 | 內容 | 狀態 | 期限 | 等誰 | 投入 | 效益 | 依據 |
+|---|---|---|---|---|---|---|---|
+| A1 | 有期限的事 | ⏳ | 2026-12-20 | AI | L | L | x |
+| A3 | 已完成 | ✅ | — | AI | — | — | x |
+| A4 | 進行中 | 🔄 | — | AI | M | H | x |
+
+## air
+- 名稱：空品
+- repo：{b}
+- 公開：是
+- 不可碰：gh-pages, claude/optimize-*
+- 最後更新：{air_updated}
+
+| 編號 | 內容 | 狀態 | 期限 | 等誰 | 投入 | 效益 | 依據 |
+|---|---|---|---|---|---|---|---|
+| A2 | 等 David 決定 | ⏳ | — | David | S | H | x |
+{extra_air_rows}"""
 
 
 @pytest.fixture()
@@ -70,24 +92,44 @@ def repos(tmp_path: Path) -> tuple[Path, Path]:
 
 # ───────── 解析與快照 ─────────
 
-def test_parse_portfolio_codes_items_and_defaults(repos: tuple[Path, Path]) -> None:
+def test_parse_portfolio_sections_items_and_defaults(repos: tuple[Path, Path]) -> None:
     a, b = repos
-    pf = pm.parse_portfolio(portfolio_text(a, b, "| B1 | 空品 | 缺欄位的事 | ⏳ | | | | | |\n"))
-    assert [p.code for p in pf.projects] == ["legion", "air"]  # 中文代號改用 repo 資料夾名
-    assert any("空品" in g and "`air`" in g for g in pf.gaps)
-    assert pf.projects[0].public is False and pf.projects[1].protected == ["claude/optimize-2027"]
-    ids = [i.id for i in pf.items]
-    assert ids == ["legion/A1", "air/A2", "legion/A3", "air/B1"]
+    pf = pm.parse_portfolio(portfolio_text(a, b, extra_air_rows="| B1 | 缺欄位的事 | ⏳ | — |  |  |  | x |\n"))
+    assert [p.code for p in pf.projects] == ["legion", "air"]
+    leg, air = pf.projects
+    assert leg.public is False and leg.protected == [] and leg.default_branch == "main"
+    assert air.protected == ["gh-pages", "claude/optimize-*"] and air.default_branch is None
+    assert "預設分支" in air.missing
+    assert [i.id for i in pf.items] == ["legion/A1", "legion/A3", "legion/A4", "air/A2", "air/B1"]
+    assert [i.phase for i in pf.items] == ["todo", "done", "in_progress", "todo", "todo"]
+    a3 = pf.items[1]
+    assert a3.missing == []  # ✅ 列的投入／效益可以是「—」
     b1 = pf.items[-1]
-    assert set(b1.missing) >= {"waiting", "effort", "value", "updated"}
+    assert set(b1.missing) >= {"waiting", "effort", "value"}
     assert (b1.effort, b1.value, b1.waiting, b1.deadline) == ("M", "M", "AI", None)
+    assert pf.items[0].deadline == date(2026, 12, 20) and pf.items[0].updated == date(2026, 12, 10)
+
+
+def test_parse_real_portfolio_if_present() -> None:
+    """主 checkout 的 portfolio.md 要能被解析（格式由主控 session 維護；不存在就略過）。"""
+    real = Path(r"D:\202611_agent-legion\03_docs\portfolio.md")
+    if not real.is_file():
+        pytest.skip("本機沒有 portfolio.md")
+    pf = pm.parse_portfolio(real.read_text(encoding="utf-8"))
+    assert {"legion", "owui", "airq"} <= {p.code for p in pf.projects}
+    assert all(i.id.split("/")[0] in {p.code for p in pf.projects} for i in pf.items)
+
+
+HEAD = "| 編號 | 內容 | 狀態 | 期限 | 等誰 | 投入 | 效益 | 依據 |\n|---|---|---|---|---|---|---|---|\n"
 
 
 @pytest.mark.parametrize("text,msg", [
-    ("| 代號 | repo |\n|---|---|\n| legion | |\n", "repo 絕對路徑"),
-    ("| 代號 | repo |\n|---|---|\n| legion | relative/path |\n", "repo 絕對路徑"),
-    ("| 代號 | repo |\n|---|---|\n|  | D:\\x |\n", "專案代號"),
-    ("# 沒有表格\n", "找不到專案表"),
+    ("## legion\n- 名稱：x\n", "repo 絕對路徑"),
+    ("## legion\n- repo：relative/path\n", "repo 絕對路徑"),
+    ("# 沒有專案節\n### 說明\n", "找不到專案節"),
+    ("## legion\n- repo：D:\\x\n\n| 編號 | 內容 |\n|---|---|\n| A1 | x |\n", "待辦表欄位"),
+    ("## legion\n- repo：D:\\x\n\n" + HEAD + "| A1 | x | ⏳ | — | AI | S | H | x |\n| A1 | y | ⏳ | — | AI | S | H | x |\n",
+     "重複"),
 ])
 def test_parse_portfolio_errors(text: str, msg: str) -> None:
     with pytest.raises(pm.PMError, match=msg):
@@ -96,7 +138,7 @@ def test_parse_portfolio_errors(text: str, msg: str) -> None:
 
 def test_snapshot_signals_and_stale_source(repos: tuple[Path, Path]) -> None:
     a, b = repos
-    pf = pm.parse_portfolio(portfolio_text(a, b, "| B1 | 空品 | 沒有最後更新 | ⏳ | | AI | S | M | |\n"))
+    pf = pm.parse_portfolio(portfolio_text(a, b, air_updated=""))
     snap = asyncio.run(pm.snapshot(None, pf, today=date(2026, 12, 13)))
     leg, air = snap["projects"]
     s = leg["signals"]
@@ -106,8 +148,8 @@ def test_snapshot_signals_and_stale_source(repos: tuple[Path, Path]) -> None:
     assert air["signals"]["default_branch"] == "master" and air["signals"]["ahead_default"] == 0
     a1 = next(i for i in leg["items"] if i["id"] == "legion/A1")
     assert a1["stale_days"] == 3 and a1["stale_source"] == "portfolio"
-    b1 = next(i for i in air["items"] if i["id"] == "air/B1")
-    assert b1["stale_source"] == "repo" and b1["stale_days"] is not None
+    a2 = next(i for i in air["items"] if i["id"] == "air/A2")
+    assert a2["stale_source"] == "repo" and a2["stale_days"] is not None  # 專案沒寫最後更新
     (a / "untracked.txt").write_bytes(b"u\n")
     snap2 = asyncio.run(pm.snapshot(None, pf, today=date(2026, 12, 13)))
     assert snap2["projects"][0]["signals"]["dirty"] is True
@@ -130,7 +172,7 @@ def test_snapshot_does_not_touch_git_index(repos: tuple[Path, Path]) -> None:
 def test_cli_snapshot_missing_repo_exits_2(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, env: Env,
                                            capsys: pytest.CaptureFixture[str]) -> None:
     f = tmp_path / "portfolio.md"
-    f.write_bytes("| 代號 | repo |\n|---|---|\n| legion | |\n".encode("utf-8"))
+    f.write_bytes("## legion\n- 名稱：x\n".encode("utf-8"))
     monkeypatch.setenv("LEGION_PORTFOLIO", str(f))
     assert main(["--schema", env.schema, "pm", "snapshot"]) == 2
     monkeypatch.setenv("LEGION_PORTFOLIO", str(tmp_path / "nope.md"))
@@ -163,6 +205,8 @@ RANK_CASES = [
     ("asks 內也依期限排", [_item("p/1", waiting="David"), _item("p/2", waiting="david", deadline="2026-12-20")],
      [], ["p/2", "p/1"]),
     ("停滯未知排在已知之後", [_item("p/1", stale_days=None), _item("p/2", stale_days=0)], ["p/2", "p/1"], []),
+    ("進行中不排進下一步", [_item("p/1", phase="in_progress", effort="S", value="H"), _item("p/2")], ["p/2"], []),
+    ("被擋不排進下一步", [_item("p/1", phase="blocked"), _item("p/2")], ["p/2"], []),
 ]
 
 
@@ -176,9 +220,10 @@ def test_rank_rules(case: tuple[str, list[dict[str, Any]], list[str], list[str]]
     assert [x["order"] for x in r["ai_next"]] == list(range(1, len(ai) + 1))
 
 
-def test_external_wait_goes_to_blocked() -> None:
-    r = pm.rank(_snap([_item("p/1", waiting="外部廠商")]))
-    assert r["blocked"][0]["id"] == "p/1" and not r["ai_next"] and not r["asks"]
+def test_external_blocked_and_in_progress_lists() -> None:
+    r = pm.rank(_snap([_item("p/1", waiting="外部"), _item("p/2", phase="blocked"), _item("p/3", phase="in_progress")]))
+    assert [x["id"] for x in r["blocked"]] == ["p/1", "p/2"] and [x["id"] for x in r["in_progress"]] == ["p/3"]
+    assert not r["ai_next"] and not r["asks"]
 
 
 # ───────── 資源 ─────────
