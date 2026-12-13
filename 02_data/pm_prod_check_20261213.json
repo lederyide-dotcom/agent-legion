@@ -1,0 +1,24 @@
+{
+  "schema": "legion",
+  "before": {
+    "task_events": 232,
+    "facts": 196,
+    "pm_events": null
+  },
+  "after": {
+    "task_events": 232,
+    "facts": 196,
+    "pm_events": 0
+  },
+  "triggers": {
+    "pm_events_no_truncate": "O",
+    "pm_events_no_update_delete": "O"
+  },
+  "inserted_in_tx": true,
+  "blocked": {
+    "update": true,
+    "delete": true,
+    "truncate": true
+  },
+  "ok": true
+}

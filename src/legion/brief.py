@@ -100,6 +100,9 @@ def headline(b: dict[str, Any]) -> str:
         parts.append(f"{len(b['cleanable'])} 項可清理")
     if b.get("facts_error"):
         parts.append("事實帳同步停住")
+    from .pm import headline_parts  # PM 缺口／久未回覆的請示放最前面；排程未啟用時不加字
+
+    parts = headline_parts(b.get("pm")) + parts
     todo = "；".join(parts) if parts else "無待辦"
     text = f"legion 晨報：{todo}；昨日花費 ${b['cost_yesterday']:.2f}"
     return text[:180]
@@ -124,6 +127,19 @@ def render(b: dict[str, Any]) -> str:
     elif b.get("facts_sync"):
         fs = b["facts_sync"]
         lines += ["## 事實帳", f"- inbox 主線新增 {fs['inserted']} 筆事實，共 {fs['total']} 筆（只追加）", ""]
+    if b.get("pm"):
+        pm = b["pm"]
+        lock = pm.get("lock") or {}
+        lock_txt = ("未設定" if lock.get("held") is None else
+                    (f"持有中（{lock.get('age_min')} 分鐘）" if lock.get("held") else "空"))
+        lines += ["## 產品開發經理（PM）",
+                  f"- 上一輪：{pm.get('last_round') or '（尚無）'}"
+                  + (f"（{pm['last_round_gap_h']} 小時前）" if pm.get("last_round_gap_h") is not None else ""),
+                  f"- 未關閉派工 {len(pm.get('open_dispatches', []))}；未回覆請示 {pm.get('open_asks', 0)}"
+                  + (f"（最久 {pm['oldest_ask_days']} 天）" if pm.get("oldest_ask_days") is not None else ""),
+                  f"- heavy.lock：{lock_txt}", ""]
+    elif b.get("pm_error"):
+        lines += ["## 產品開發經理（PM）", f"- 讀取失敗：{b['pm_error']}", ""]
     lines += ["## 花費", f"- 昨日 ${b['cost_yesterday']:.4f}　今日至今 ${b['cost_today']:.4f}　每日上限 ${b['daily_budget']:.2f}",
               "", f"_產生時間 {datetime.now().astimezone().isoformat(timespec='seconds')}；資料來源：DB、花費帳本、git_",
               "", f"_由 {ATTRIBUTION} 產生_"]
@@ -146,6 +162,12 @@ async def build(settings: Settings, store: Store, today: date | None = None) -> 
         b["facts_sync"] = (await sync_facts(store, facts)).model_dump()
     except (FactsDiverged, RuntimeError, ValueError, OSError, psycopg.Error) as e:
         b["facts_error"] = f"{type(e).__name__}：{e}"
+    from .pm import brief_block  # PM 帳本摘要（附屬功能，失敗不影響晨報）
+
+    try:
+        b["pm"] = await brief_block(store)
+    except (psycopg.Error, OSError, ValueError) as e:
+        b["pm_error"] = f"{type(e).__name__}：{e}"
     path = settings.ai_dir / "reports" / f"brief-{b['date']}.md"
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(render(b), encoding="utf-8", newline="\n")

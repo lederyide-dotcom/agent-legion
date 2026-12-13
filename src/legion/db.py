@@ -129,6 +129,41 @@ CREATE OR REPLACE TRIGGER task_events_no_update_delete BEFORE UPDATE OR DELETE O
     FOR EACH ROW EXECUTE FUNCTION task_events_append_only();
 CREATE OR REPLACE TRIGGER task_events_no_truncate BEFORE TRUNCATE ON task_events
     FOR EACH STATEMENT EXECUTE FUNCTION task_events_append_only();
+-- 產品開發經理（PM）帳本（2026-12-13，03_docs/spec_pm_agent.md）：只追加。
+-- round_id 只有 lock_* 可空（子代理取放鎖時不一定知道輪次）；item_id 一律「專案代號/編號」，project＝斜線前代號
+CREATE TABLE IF NOT EXISTS pm_events (
+    id BIGSERIAL PRIMARY KEY,
+    ts TIMESTAMPTZ NOT NULL DEFAULT clock_timestamp(),
+    round_id TEXT,
+    kind TEXT NOT NULL CHECK (kind IN ('round_start','round_end','snapshot','rank','resources','lock_acquire',
+        'lock_release','lock_steal','dispatch','verify','review','close','ask','answer','guard')),
+    project TEXT,
+    item_id TEXT,
+    detail JSONB NOT NULL DEFAULT '{}',
+    CHECK (round_id IS NOT NULL OR kind IN ('lock_acquire','lock_release','lock_steal')),
+    CHECK (round_id IS NULL OR round_id ~ '^[A-Za-z0-9_-]+$'),
+    CHECK (item_id IS NULL OR (item_id ~ '^[A-Za-z0-9_-]+/.+$' AND project = split_part(item_id, '/', 1)))
+);
+CREATE INDEX IF NOT EXISTS pm_events_round ON pm_events(round_id, id);
+-- 補強（2026-12-13 審查必修）：上面那條遇到 project 為 NULL 會視為通過；已建好的表 CREATE IF NOT EXISTS 不會更新，
+-- 所以另加具名約束、只在不存在時加（冪等，不必每次重驗全表）。已有違規列時 ADD 會失敗、所有指令起不來：
+-- 套用前先查 SELECT count(*) FROM pm_events WHERE item_id IS NOT NULL AND project IS NULL（2026-12-13 正式庫 0 筆）
+DO $$
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'pm_events_item_project_not_null'
+                   AND conrelid = 'pm_events'::regclass) THEN
+        ALTER TABLE pm_events ADD CONSTRAINT pm_events_item_project_not_null
+            CHECK (item_id IS NULL OR project IS NOT NULL);
+    END IF;
+END $$;
+CREATE OR REPLACE FUNCTION pm_events_append_only() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+    RAISE EXCEPTION 'pm_events 只追加：不允許 %（更正請追加新事件）', TG_OP;
+END $$;
+CREATE OR REPLACE TRIGGER pm_events_no_update_delete BEFORE UPDATE OR DELETE ON pm_events
+    FOR EACH ROW EXECUTE FUNCTION pm_events_append_only();
+CREATE OR REPLACE TRIGGER pm_events_no_truncate BEFORE TRUNCATE ON pm_events
+    FOR EACH STATEMENT EXECUTE FUNCTION pm_events_append_only();
 """
 
 _TASK_JSON_FIELDS = {"risk_reasons", "accept_cmds", "plan", "meta"}

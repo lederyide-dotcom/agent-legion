@@ -1,0 +1,38 @@
+# PM 第一階段真實唯讀試跑（spec_pm_agent.md 第 13 項）
+輪次：r20261213-trial1｜commit：9d18d9d（試跑時的程式）｜schema：legion（正式庫）
+環境：LEGION_PORTFOLIO=D:\202611_agent-legion\03_docs\portfolio.md、LEGION_VAULT=D:\202611_agent-legion\vault
+步驟（全部 exit 0）：pm log round_start → pm guard --record → pm snapshot → pm rank → pm resources → pm guard --check → pm log round_end → pm report
+報告：D:\202611_agent-legion\vault\AI\reports\pm-2026-12-13-104446-r20261213-trial1.md（vault/AI/*/* 已在 .gitignore，主 checkout 的 git 狀態不變）
+
+## 試跑前（git --no-optional-locks：HEAD、分支、status --porcelain --untracked-files=all 的 sha256）
+start 2026-12-13T10:44:39+08:00
+== D:/01_Workflow/local-ai-agent
+ea1bf5fb52effe756dc853a8b9742f434aa7b5d5
+feat/owui-rag-eval
+3dca2ae00402333398e98ab2a7427f8712945013fb36b66742fb27139736ec77 *-
+== F:/git-air-quality-monitor
+66137eba3afef1b0295efd877a7a57672099c5f1
+claude/optimize-2027
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 *-
+== D:/202611_agent-legion
+cf85822c0aa8293e80e0e90d00b0a5e04667e0c1
+main
+4356ca1732f651179bd90c9881cf5599a03168105846a7049ac42304f34d341c *-
+
+## 試跑後
+end 2026-12-13T10:44:46+08:00
+== D:/01_Workflow/local-ai-agent
+ea1bf5fb52effe756dc853a8b9742f434aa7b5d5
+feat/owui-rag-eval
+3dca2ae00402333398e98ab2a7427f8712945013fb36b66742fb27139736ec77 *-
+== F:/git-air-quality-monitor
+66137eba3afef1b0295efd877a7a57672099c5f1
+claude/optimize-2027
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 *-
+== D:/202611_agent-legion
+cf85822c0aa8293e80e0e90d00b0a5e04667e0c1
+main
+4356ca1732f651179bd90c9881cf5599a03168105846a7049ac42304f34d341c *-
+
+## 結果
+三個 repo 的 HEAD、分支、porcelain 雜湊前後完全相同（diff 只有時間戳那一行）；pm guard --check 回報 changed=[]、unexpected=[]。通過。

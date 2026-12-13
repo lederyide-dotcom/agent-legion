@@ -136,6 +136,8 @@ scripts\start.bat
 
 任務狀態紀錄 `task_events` 只追加（2026-12-12 起）：UPDATE／DELETE／TRUNCATE 由 trigger 擋下（`legion init-db` 冪等套用，`DROP SCHEMA` 不受影響）。若要清除不慎寫入的機密，由管理者在單一交易內暫停 trigger、處理該列、恢復 trigger，並在 `02_data/verify_*.md` 留紀錄。
 
+產品開發經理的帳本 `pm_events` 同樣只追加（2026-12-13 起，`legion init-db` 冪等套用）：派工、核對、審查、請示、回覆、取放鎖都寫成新事件，不改舊事件；更正一律追加。
+
 ## 設定
 
 所有路徑都是**相對於專案根目錄**，或由環境變數覆寫，程式裡沒有寫死個人環境的路徑。可設定的變數與預設值見 [.env.example](.env.example)。
@@ -165,6 +167,9 @@ $env:LEGION_BROWSER = "C:\Program Files\Google\Chrome\Application\chrome.exe"
 | `LEGION_SOFFICE`、`LEGION_BROWSER` | 自動偵測 | 外部工具位置 |
 | `LEGION_RENDER_MERMAID`、`LEGION_MERMAID_CLI` | `1`、`tools\mermaid` 內的 mmdc | 是否把 mermaid 轉成圖片，以及 mmdc 位置（git worktree 裡沒有 node_modules 時指回主目錄） |
 | `LEGION_FONT_MONO`、`LEGION_FONT_CJK` | `%WINDIR%\Fonts` 的 consola.ttf、msjh.ttc | 終端輸出轉圖用的字型 |
+| `LEGION_PORTFOLIO` | `03_docs/portfolio.md` | `legion pm` 讀的跨專案總表（在 worktree 試跑時指回主 checkout） |
+| `LEGION_HEAVY_LOCK` | 不設定（`legion pm lock` 未設定時報錯） | 多專案共用的重工作鎖檔絕對路徑；程式內不寫預設，由 PM 技能與派工說明提供 |
+| `LEGION_PM_EXPECTED_INTERVAL_H` | 不設定 | PM 排程的預期間隔（小時）；設了之後，晨報在 PM 超過這段時間沒跑時把缺口放第一行。排程啟用前不要設 |
 | `LEGION_CRASH_AT` | 不設定 | 只給測試用：設成 `STATE:point` 時在該處直接結束行程，模擬中途被中斷 |
 
 熔斷數值（單任務 $2、每日 $2、重試 3、逾時 900 秒、回灌每輪 2／深度 2）在 [src/legion/config.py](src/legion/config.py)，`tick` 也可用 `--task-budget`、`--daily-budget` 暫時覆寫。
@@ -314,6 +319,7 @@ allowed_paths:         # 選填：只能改這些路徑（相對 repo 根目錄�
 | 手機互動頁的想法、答案與找 repo 同步（排程用；不花 Claude 額度，找 repo 用 GitHub API） | `legion phone-sync --in <資料夾：db_list 的 <集合>.jsonl> --out <輸出資料夾> [--no-scout]` |
 | 一句話丟想法（寫進 vault/INBOX；不花額度） | `legion idea "想法" [--repo 路徑] [--kind readonly]` |
 | 回答需求釐清 | `legion clarify <任務編號> --defaults` 或 `legion clarify <任務編號> 1=B 2=A` |
+| 產品開發經理（跨專案進度；不呼叫模型、不花額度；設計見 `03_docs/design_pm_agent.md`） | `legion pm snapshot`（portfolio＋各 repo 唯讀 git＋DB）、`legion pm rank`（期限 → 等人 → 投入少效益大）、`legion pm resources`（GPU／RAM／CPU／磁碟）、`legion pm lock acquire\|release\|status`（共用重工作鎖，`LEGION_HEAVY_LOCK`）、`legion pm guard --record\|--check`（其他 repo 有沒有被動到；非預期變更回傳 1）、`legion pm log <kind>`（入帳；欄位不合回傳 2）、`legion pm metrics --week 2026-W50 [--append-metrics]`、`legion pm report --round <輪次>`（寫到 `vault/AI/reports/pm-*.md`，手機文件庫會帶上）。snapshot／rank／resources／guard 加 `--round` 會自動入帳 |
 | 看狀態 | `legion status` |
 | 看版本、作者與原始出處 | `legion --version` |
 | 定時自動跑（每 10 分鐘） | `powershell -ExecutionPolicy Bypass -File scripts\register_schedule.ps1`（加 `-Unregister` 移除） |
@@ -411,6 +417,7 @@ pytest 需要 DB 已啟動（`start.bat` 或 `docker compose up -d db`）。
 - **原生 Windows 沒有 sandbox**：Claude Code 內建 sandbox 不支援原生 Windows，worktree 只隔離檔案。要給更高自主權的任務，請放在 WSL2 或容器裡執行。
 - **安裝分級**：只在執行階段，由 runner 分成自動／自動＋通知／必須問，全部寫入 `02_data/install_ledger.csv`。
 - **花費帳本**：每次 agent 呼叫都寫入 `02_data/cost_ledger.csv`（含模型與 effort；不隨 DB 重建消失），每日預算以帳本與 DB 較大者判定。
+- **PM 帳本只追加、不碰別的 repo**：`pm_events` 由 trigger 擋改刪；`legion pm` 對其他專案只用 `git --no-optional-locks` 唯讀查詢（連 `.git/index` 都不改），`guard` 比對每輪前後的 HEAD 與 porcelain 雜湊。
 - **不留本機逐字紀錄**：`claude -p` 加上 `--no-session-persistence`；提示全文只存在本機 `.legion_tmp/prompts/`（不進 git），vault 只留雜湊。
 
 ## 專案結構
@@ -422,24 +429,25 @@ src/legion/      runner.py（狀態機）、agents.py（Claude CLI／Mock、角�
                  diagrams.py（流程圖與儀表的單一來源）、motion.py（動態 SVG）、plan_motion.py（inbox 轉計畫動態圖）、mobile.py（vault 轉手機文件庫 JSON）、bench.py（評測基準）、
                  intake.py（想法入口與 subdir 檢查）、dispatch.py（派工報表）、phone.py（手機想法同步）、scout.py（找 repo）、
                  facts.py（雙時間事實帳：inbox 的 git 歷史轉只追加事實、寫進 DB、給文件庫時光回放）、
+                 pm.py／pm_cli.py（產品開發經理：跨專案快照、排序、資源、共用鎖、防寫錯 repo、只追加帳本、指標、輪次報告）、
                  demo.py、config.py、cli.py
 tests/           pytest 驗收（需 DB）
 scripts/         start.bat、compose_name.ps1、wait_db.ps1、register_schedule.ps1、verify_artifacts.py、smoke_claude.ps1、
                  check_text_files.py（改檔檢查：換行與語法）、session_usage.py（對話各模型 token 統計）、
-                 verify_timeline_page.py＋.js（時光回放頁在瀏覽器逐版比對）
+                 verify_timeline_page.py＋.js（時光回放頁在瀏覽器逐版比對）、verify_pm_events_prod.py（正式庫 pm_events 只追加檢查，交易內驗證後撤回）
 .githooks/       pre-commit（提交前檢查）
 .claude/         settings.json（專案層級 Claude Code hook：改檔當下檢查）
 .gitattributes、.git-blame-ignore-revs   換行規則（LF）、blame 略過只改格式的 commit
 sandbox_repo/    給 agent 練習用的玩具專案
 tools/mermaid/   Mermaid 轉圖工具（npm）
 vault/           Obsidian vault 骨架；任務紀錄在執行時產生，不進版控
-02_data/         驗收證據、metrics、花費帳本、安裝清冊、bench/（評測基準每次的結果）
+02_data/         驗收證據、metrics、花費帳本、安裝清冊、bench/（評測基準每次的結果）、pm/（PM 與 portfolio 格式落差紀錄）
 03_docs/         spec.md（v0.4）、spec_v0.5.md、progress.md（進度與事故紀錄）、inbox.md（任務收件匣）、
                  inbox_page.html（收件匣互動頁，已停用）、vault_page.html（手機文件庫）、sharing_and_citation.md（分享與引用規範）、
                  public_release_license.md（公開版授權方案）、spec_clarify.md、spec_phone_idea.md、
                  phone_idea_page.html（手機想法投遞頁）、spec_scout.md、
                  portfolio.md（跨專案總表，PM agent 只讀）、design_pm_agent.md、spec_pm_agent.md（PM agent 設計與第一階段 spec）、
-                 skills/（frontier-proposal-tw、dev-orchestrator-tw 的 repo 版本，上傳 claude.ai 後才生效）
+                 skills/（frontier-proposal-tw、dev-orchestrator-tw、pm-manager-tw 的 repo 版本，上傳 claude.ai 後才生效）
 LICENSE、NOTICE、CITATION.cff   授權、作者與出處標示、引用格式
 reports/         研究報告
 ```

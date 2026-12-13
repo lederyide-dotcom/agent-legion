@@ -16,9 +16,6 @@
 | # | 決定什麼 | 建議 | 依據 |
 |---|---|---|---|
 | D1 | 水利計算函式庫戰役的範圍：哪些公式或規範、放哪個 repo（2026-11-14 David：之後再說） | 先做曼寧公式＋管渠滿管／非滿管水力，以教科書例題當驗收 | 回覆後 Claude Code 寫戰役任務檔 |
-| D23 | 產品開發經理（PM）agent 排程化（設計稿 P-1）：A 每天 1 輪 08:30／B 每天 2 輪／C 不排程、手動叫 | A：先觀察一週指標與額度再決定要不要加 | `03_docs/design_pm_agent.md` 第 13 節；第二階段前決定即可 |
-| D24 | PM 技能上傳成 claude.ai 帳號技能（P-2）：A 第一階段驗收後上傳 `pm-manager-tw`／B 只放 repo／C 併進 dev-orchestrator-tw | A：和 frontier-proposal-tw 同方式，每個 session 都能叫用 | 同上 |
-| D25 | 額度用完時的額度外通知（P-3）：A Windows 工作排程器跑不耗額度的檢查並跳本機通知／B 不加，恢復後晨報第一行標缺口／C 接 Telegram | B：先觀察一次實際缺口再說 | 同上；2026-12-07～08 額度用完排程沉默 |
 
 ## 已決定（2026-11-14 David 從互動頁回覆）
 
@@ -45,6 +42,9 @@
 | D21 | 截然不同的架構觀念（2026-12-02 選項窗 A）：先導入雙時間事實帳（只追加、記「何時得知」與「何時成立」，inbox／計畫圖改為投影），不換執行引擎；第一步只從 git 歷史重建 inbox 並逐版本比對 | ✅ 2026-12-02 第一步通過（A24）；寫入資料庫與日期滑桿待下一步 | `02_data/verify_20261202.md` |
 | D16 | 「頂尖作法提案」做成技能（選項：A 做） | ✅ 2026-11-15 David 已上傳到 claude.ai（帳號技能 frontier-proposal-tw）；本 session 的技能清單要新開 session 才會出現 | `03_docs/skills/frontier-proposal-tw/SKILL.md` |
 | D22 | 事實帳延伸（2026-12-12 選項窗 D-1 B、D-5 A、D-6 A）：task_events 原表加只追加 trigger，不回填 facts；inbox 新增「決策預期對照」節，舊決策 12 個取當時建議欄標事後補記、8 個標當時未記，之後每個決策在同一個 commit 記下當時預期 | ✅ 2026-12-12 已實作（A26） | `03_docs/design_facts_ext_20261212.md`；b08322b |
+| D23 | PM agent 排程化（設計稿 P-1；2026-12-13 選項窗 A，主控 session 轉達）：每天 1 輪 08:30 | 第一階段（A27）驗收通過後才建立排程，建立時回報主控 | `03_docs/design_pm_agent.md` 第 13 節 |
+| D24 | PM 技能上傳成 claude.ai 帳號技能（P-2；2026-12-13 選項窗 A，主控轉達）：第一階段驗收通過後上傳 `pm-manager-tw`，上傳由 David 在 claude.ai 做 | 等 A27 驗收；技能草稿在 `03_docs/skills/pm-manager-tw/` | 同上 |
+| D25 | 額度外通知（P-3；2026-12-13 選項窗 B，主控轉達）：不另加通知，額度恢復後的晨報／輪次報告第一行標缺口並補報 | 不需額外實作；第一階段只計算缺口，警示待 D23 排程啟用後設 `LEGION_PM_EXPECTED_INTERVAL_H` | 同上 |
 
 ## Claude Code 可自主做
 
@@ -76,7 +76,7 @@
 | A24 | 事實帳第一步（D21）：`python -m legion.facts` 從 inbox.md 的 git 歷史建出只追加事實（assert／revise／move／retract，記 commit 時間；成立時間一律標未知），`asof` 投影回表格 | ✅ 2026-12-02 | 29 個版本逐版還原 29/29、3 個日期抽查相同；6 項測試 | `02_data/verify_20261202.md`、`02_data/facts_spike_20261202.json` |
 | A25 | 事實帳第二步（D21，David「做第二步」）：`facts` 表只追加（trigger 擋改刪）、`legion facts --sync`、晨報每天追加；只讀 main；文件庫「時光回放」滑桿 | ✅ 2026-12-02 | 頁面 30 版逐格比對 0 不符、375px 無橫向捲動；並行 init 加鎖後 0/60；artifact 內 replaceState 未驗證（2026-12-12 後續：已於 2026-12-03 在 claude.ai 實測生效，見 `02_data/verify_20261203.md` 第 5 節） | `02_data/verify_20261202.md` 第 8 節 |
 | A26 | 事實帳延伸（D22）：task_events 只追加 trigger（擋 UPDATE／DELETE／TRUNCATE，套用正式庫）、inbox「決策預期對照」節（E-Dn） | ✅ 2026-12-12 | 全套 pytest 通過；正式庫 task_events 套用前後 232 筆不變且改刪被擋；`legion facts` 逐版還原全數相同；`legion docs --check` 通過；時光回放新節換表 0 | `02_data/verify_20261212.md`「追加：A26」；49bf99b、87f255d、e6d2e63 |
-| A27 | PM agent 第一階段：`legion pm`（log、snapshot、rank、resources、lock、guard、metrics、report）＋只追加 `pm_events`＋晨報 pm 區塊＋技能草稿；建議分支 `claude/pm-phase1` | ⏳ | `03_docs/spec_pm_agent.md` 驗收標準全數通過；快照、排序、防寫錯專案檢查與真實試跑要等主控 session 建好 `03_docs/portfolio.md`，其餘先做 | — |
+| A27 | PM agent 第一階段：`legion pm`（log、snapshot、rank、resources、lock、guard、metrics、report）＋只追加 `pm_events`＋晨報 pm 區塊＋技能草稿；建議分支 `claude/pm-phase1` | ✅ | `03_docs/spec_pm_agent.md` 驗收標準全數通過；快照、排序、防寫錯專案檢查與真實試跑要等主控 session 建好 `03_docs/portfolio.md`，其餘先做 | 2026-12-13 claude/pm-phase1 e96d303：全套 584 passed、code-reviewer 必修 0、正式庫只追加驗證、真實唯讀試跑通過（`02_data/verify_20261213.md`）；待主控同意合併 |
 
 ## inbox_hold 分流建議（給 D7）
 
@@ -121,3 +121,6 @@
 | E-D20 | D20 | 當時未記 | 2026-12-12 |
 | E-D21 | D21 | 當時未記 | 2026-12-12 |
 | E-D22 | D22 | 決定當下記下（取自設計稿推薦理由，David 未另述）：task_events 從此不能被改刪、且可撤回（不產生不可逆資料）；日後若要回填 facts，只要 trigger 未被暫停或拔除，內容和現在相同；預期欄可由事實帳自動判定預期是否早於結果 | 2026-12-12 |
+| E-D23 | D23 | 決定當下記下（取自設計稿推薦理由，David 未另述）：每天 1 輪就夠觀察一週的五項指標與額度消耗，再決定要不要加到 2 輪 | 2026-12-13 |
+| E-D24 | D24 | 決定當下記下（取自設計稿推薦理由，David 未另述）：上傳後每個 session 都能叫用 PM 技能，和 frontier-proposal-tw 同方式 | 2026-12-13 |
+| E-D25 | D25 | 決定當下記下（取自設計稿推薦理由，David 未另述）：先觀察一次實際缺口，恢復後的晨報第一行能讓 David 知道停過多久 | 2026-12-13 |
