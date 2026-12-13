@@ -195,6 +195,9 @@ def build_parser() -> argparse.ArgumentParser:
     dc.add_argument("--check", action="store_true", help="只檢查，README 或計畫動態圖過期時回傳 1")
     dc.add_argument("--plan", action="store_true",
                     help="只同步 README 並重產計畫動態圖（只改了 inbox.md 時用；不需瀏覽器與 DB）")
+    from .pm_cli import add_parser as add_pm_parser
+
+    add_pm_parser(sub)
     return ap
 
 
@@ -209,6 +212,11 @@ def main(argv: list[str] | None = None) -> int:
     args = ap.parse_args(argv)
 
     s = Settings(schema_name=args.schema)
+
+    if args.cmd == "pm":
+        from .pm_cli import run as run_pm
+
+        return run_pm(args, s)
 
     if args.cmd == "models":
         print(models_table(s))
