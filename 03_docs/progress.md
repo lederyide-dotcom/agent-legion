@@ -203,3 +203,5 @@
 - 技術決定（事後可推翻）：不裝 psutil 改用 ctypes（共用 venv 不加相依）、時區固定 +08:00、trigger 2 個擋 3 種操作
 - code-reviewer：必修 2（取鎖後欄位檢查失敗留鎖檔、project 為 NULL 繞過 CHECK）→ f85173e 修正並已套用正式庫；複查與最終全套測試結果見 verify_20261213「追加」
 - 之後：驗收通過 → 回報主控請求合併；D23 排程在驗收後建立並回報主控；D24 由 David 上傳技能
+
+（2026-12-13 後續：David 選「主控建、David 核准」，主控以 create_scheduled_task 建立 legion-pm-daily，cron 30 8 * * *，app 分散延遲後實際約 08:43；權限模式未隨排程保存，執行時用 app 預設模式）
