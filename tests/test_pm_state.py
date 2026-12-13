@@ -375,6 +375,18 @@ def test_lock_status_tolerates_foreign_lock_files(tmp_path: Path, data: bytes) -
 
 # ───────── 防寫錯 repo ─────────
 
+def test_guard_branch_switch_to_expected_is_expected(repos: tuple[Path, Path]) -> None:
+    """開輪時在 main、派工後切到派工分支：算預期（只能在派工分支上變）；切到別的分支：非預期。"""
+    a, b = repos
+    pf = pm.parse_portfolio(portfolio_text(a, b))
+    _git(a, "switch", "-q", "main")
+    before = pm.guard_state(pf)
+    _git(a, "switch", "-q", "-c", "claude/x")
+    _git(b, "switch", "-q", "-c", "other")
+    (b / "o.txt").write_bytes(b"o\n")
+    r = pm.guard_compare(before, pm.guard_state(pf), {"legion": "claude/x", "air": "claude/y"})
+    assert r["expected"] == ["legion"] and r["unexpected"] == ["air"]
+
 def test_guard_flags_only_unexpected(repos: tuple[Path, Path]) -> None:
     a, b = repos
     pf = pm.parse_portfolio(portfolio_text(a, b))

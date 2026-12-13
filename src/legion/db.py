@@ -146,7 +146,8 @@ CREATE TABLE IF NOT EXISTS pm_events (
 );
 CREATE INDEX IF NOT EXISTS pm_events_round ON pm_events(round_id, id);
 -- 補強（2026-12-13 審查必修）：上面那條遇到 project 為 NULL 會視為通過；已建好的表 CREATE IF NOT EXISTS 不會更新，
--- 所以另加具名約束、只在不存在時加（冪等，不必每次重驗全表）
+-- 所以另加具名約束、只在不存在時加（冪等，不必每次重驗全表）。已有違規列時 ADD 會失敗、所有指令起不來：
+-- 套用前先查 SELECT count(*) FROM pm_events WHERE item_id IS NOT NULL AND project IS NULL（2026-12-13 正式庫 0 筆）
 DO $$
 BEGIN
     IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'pm_events_item_project_not_null'

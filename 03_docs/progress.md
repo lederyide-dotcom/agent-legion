@@ -195,3 +195,11 @@
 - **v2 只在 repo，claude.ai 帳號技能仍是 v1，要 David 上傳才生效**（portfolio L9）。
 - code-reviewer 第一次審查：必修 8 項（portfolio 5、SKILL 3）已全部修正；建議項多數已處理（README 專案結構補列、owui 漏列兩項補上、不寫 GitHub 帳號名）。
 - 同日其他：空品 v3.4.0 發布（airq 00ea810，線上實測通過）；Legion main push 20 個 commit（eb39341）；David 選 D23 A、D24 A、D25 B（記錄在 claude/pm-phase1 的 inbox，待合併）；owui 3000 埠修復（owui 7391bce）。
+## 2026-12-13：A27 PM agent 第一階段實作（side session，分支 claude/pm-phase1）
+- D23 A／D24 A／D25 B 記入 inbox 已決定＋E-D23～E-D25（de049fd）
+- `legion pm` 八個子命令＋只追加 `pm_events`＋晨報 PM 區塊＋技能草稿 `03_docs/skills/pm-manager-tw/`（f838789、67a1e19）
+- portfolio 解析依主控 portfolio.md 格式約定（9d18d9d）；落差紀錄 `02_data/pm/portfolio_contract_gap.md`（b7f2b99）；main cf85822 已合入（09d083b）
+- 正式庫：pm_events 套用、交易內只追加驗證並撤回；task_events 232、facts 196 不變。真實唯讀試跑 r20261213-trial1：三個 repo 前後無變化
+- 技術決定（事後可推翻）：不裝 psutil 改用 ctypes（共用 venv 不加相依）、時區固定 +08:00、trigger 2 個擋 3 種操作
+- code-reviewer：必修 2（取鎖後欄位檢查失敗留鎖檔、project 為 NULL 繞過 CHECK）→ f85173e 修正並已套用正式庫；複查與最終全套測試結果見 verify_20261213「追加」
+- 之後：驗收通過 → 回報主控請求合併；D23 排程在驗收後建立並回報主控；D24 由 David 上傳技能

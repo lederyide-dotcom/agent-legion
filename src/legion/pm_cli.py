@@ -228,6 +228,9 @@ def _lock(args: argparse.Namespace, s: Settings) -> int:
             await st.close()
 
     if args.action == "acquire":
+        errs = pm.validate_event("lock_acquire", args.round_id, None, detail)  # 先檢查欄位，避免「先建鎖再刪」
+        if errs:
+            raise pm.PMError("；".join(errs))
         if args.steal_stale:
             ok, prev = pm.lock_steal(path, args.owner, args.project, args.task, args.ttl)
             kind, d = "lock_steal", {**detail, "previous": prev}
@@ -243,8 +246,9 @@ def _lock(args: argparse.Namespace, s: Settings) -> int:
             asyncio.run(log(kind, d))
         except BaseException as e:
             # 入帳失敗（含欄位檢查 PMError、schema 名稱 ValueError、中斷）就不持鎖：先刪掉剛建立的鎖檔
-            pm.lock_release(path, args.owner)
-            print(f"pm：鎖已建立但入帳失敗，已刪除鎖檔：{type(e).__name__}：{e}", file=sys.stderr)
+            removed, msg = pm.lock_release(path, args.owner)
+            state = "已刪除鎖檔" if removed else f"鎖檔刪除失敗（{msg}），請手動確認 {path}"
+            print(f"pm：鎖已建立但入帳失敗，{state}：{type(e).__name__}：{e}", file=sys.stderr)
             if isinstance(e, (psycopg.Error, OSError)):
                 return 1
             raise

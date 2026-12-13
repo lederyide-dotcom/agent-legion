@@ -12,6 +12,7 @@ import asyncio
 import csv
 import hashlib
 import json
+import math
 import os
 import re
 import shutil
@@ -39,7 +40,7 @@ LOCK_KINDS = ("lock_acquire", "lock_release", "lock_steal")
 AUTO_KINDS = ("snapshot", "rank", "resources", "guard")  # 由各子命令 --round 自動寫入
 USAGE_FIELDS = ("tokens", "duration_s", "cost_usd")
 ROUND_RE = re.compile(r"\A[A-Za-z0-9_-]+\Z")  # \Z：不接受尾端換行（DB 的 ~ 也不接受）
-ITEM_RE = re.compile(r"\A([A-Za-z0-9_-]+)/(.+)\Z", re.S)
+ITEM_RE = re.compile(r"\A([A-Za-z0-9_-]+)/([^\r\n]+)\Z")
 DEFAULT_TTL_MIN = 90
 RESERVED_CODE = "pm"  # 跨專案或 PM 自己的請示（例：pm/P-1）
 
@@ -645,7 +646,8 @@ def lock_status(path: Path) -> dict[str, Any]:
     except ValueError:
         content = raw  # 別的代理手寫的內容：一樣視為有人持鎖
     ttl_raw = content.get("ttl_min", DEFAULT_TTL_MIN) if isinstance(content, dict) else DEFAULT_TTL_MIN
-    ttl = ttl_raw if isinstance(ttl_raw, (int, float)) and not isinstance(ttl_raw, bool) and ttl_raw > 0 \
+    ttl = ttl_raw if isinstance(ttl_raw, (int, float)) and not isinstance(ttl_raw, bool) and math.isfinite(ttl_raw) \
+        and ttl_raw > 0 \
         else DEFAULT_TTL_MIN  # 別人手寫的 null／字串／負數：用預設，不讓晨報或 status 失敗
     acquired = _parse_iso(content.get("acquired_at")) if isinstance(content, dict) else None
     age = ((now_tpe() - acquired).total_seconds() if acquired else time.time() - mtime) / 60

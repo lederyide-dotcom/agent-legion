@@ -119,6 +119,8 @@ CASES += [
     ("dispatch-bad-tokens", "dispatch", "r1", "legion/A27", {"model": "s", "repo": "D:\\x", "tokens": "many"}),
     ("lock-steal-no-previous", "lock_steal", None, None, {"owner": "a", "path": "p"}),
     ("snapshot-empty", "snapshot", "r1", None, {}),
+    ("item-trailing-newline", "close", "r1", "legion/A27\n", {"outcome": "done"}),
+    ("round-trailing-newline", "round_start", "r1\n", None, {}),
 ]
 
 
