@@ -203,4 +203,13 @@ def test_brief_block_reads_ledger(env: Env, monkeypatch: pytest.MonkeyPatch, tmp
     assert b["open_asks"] == 1 and b["open_dispatches"] == ["legion/A1"] and b["last_round_gap_h"] is not None
     assert b["lock"]["held"] is False and b["expected_interval_h"] == 26.0
     assert b["last_round_gap_h"] < 1 and pm.headline_parts(b) == []
+
+    async def excl() -> dict[str, Any]:
+        st = await env.store()
+        try:
+            return await pm.pm_status(st, exclude_round="b1")
+        finally:
+            await st.close()
+
+    assert asyncio.run(excl())["last_round"] is None  # 進行中的這一輪不算「上一輪」
     assert (datetime.now(TPE) - datetime.fromisoformat(b["last_round"])) < timedelta(minutes=5)

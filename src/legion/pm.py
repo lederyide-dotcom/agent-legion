@@ -424,10 +424,10 @@ def _waiting_kind(w: str) -> str:
     return "ai"
 
 
-async def pm_status(store: Store) -> dict[str, Any]:
-    """上一輪、未關閉派工、未回覆請示（晨報與快照共用）。"""
+async def pm_status(store: Store, exclude_round: str | None = None) -> dict[str, Any]:
+    """上一輪（排除進行中的這一輪）、未關閉派工、未回覆請示（晨報與快照共用）。"""
     now = now_tpe()
-    starts = await fetch_events(store, kinds=["round_start"])
+    starts = [e for e in await fetch_events(store, kinds=["round_start"]) if e["round_id"] != exclude_round]
     last = starts[-1]["ts"] if starts else None
     disp = await fetch_events(store, kinds=["dispatch", "close"])
     closed = {e["item_id"] for e in disp if e["kind"] == "close"}
@@ -446,7 +446,8 @@ async def pm_status(store: Store) -> dict[str, Any]:
             "oldest_ask_days": round(oldest, 1) if oldest is not None else None}
 
 
-async def snapshot(store: Store | None, pf: Portfolio, today: date | None = None) -> dict[str, Any]:
+async def snapshot(store: Store | None, pf: Portfolio, today: date | None = None,
+                   round_id: str | None = None) -> dict[str, Any]:
     today = today or now_tpe().date()
     projects = []
     for p in pf.projects:
@@ -476,7 +477,7 @@ async def snapshot(store: Store | None, pf: Portfolio, today: date | None = None
             "recent_halts": [{"id": t.id, "title": t.title, "reason": (t.halt_reason or "")[:120]} for t in tasks
                              if t.state == State.HALT and t.updated_at is not None and t.updated_at >= cutoff
                              and not (t.halt_reason or "").startswith("operator_cancel")]}
-        out["pm"] = await pm_status(store)
+        out["pm"] = await pm_status(store, exclude_round=round_id)
     return out
 
 
@@ -855,7 +856,7 @@ def render_report(round_id: str, events: list[dict[str, Any]]) -> str:
             continue
         lines += [f"- repo：`{p['repo']}`；分支 `{s.get('branch')}`；HEAD `{(s.get('head') or '')[:7]}`；"
                   f"{'有未提交變更' if s.get('dirty') else '乾淨'}；領先 {s.get('default_branch')} {s.get('ahead_default')}",
-                  f"- spec 未勾 {s.get('spec_unchecked')}；最新 verify {s.get('latest_verify') or '（無）'}；"
+                  f"- spec 未勾 {s['spec_unchecked'] if s.get('spec_unchecked') is not None else '（無 spec）'}；最新 verify {s.get('latest_verify') or '（無）'}；"
                   f"progress 最後更新 {s.get('progress_last_commit') or '（無）'}",
                   f"- 待辦 {sum(1 for i in p['items'] if not i['done'])} 項（完成 {sum(1 for i in p['items'] if i['done'])}）",
                   ""]

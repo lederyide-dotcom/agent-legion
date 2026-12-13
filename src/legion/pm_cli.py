@@ -116,7 +116,7 @@ def _run(args: argparse.Namespace, s: Settings) -> int:
         pf = pm.load_portfolio()
 
         async def do_snap(st: Store) -> int:
-            snap = await pm.snapshot(st, pf)
+            snap = await pm.snapshot(st, pf, round_id=args.round_id)
             if args.round_id:
                 await pm.log_event(st, "snapshot", args.round_id, None, json.loads(json.dumps(snap, default=str)))
             _print(snap, args.out)
