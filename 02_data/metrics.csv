@@ -686,3 +686,5 @@ date,commit,metric,value,command
 2026-12-13T10:38:00+08:00,9d18d9d,task_events.prod_count_before_after,232/232,scripts/verify_pm_events_prod.py
 2026-12-13T10:44:46+08:00,9d18d9d,pm.trial_repos_unchanged,3/3,legion pm guard＋git --no-optional-locks 前後比對（r20261213-trial1）
 2026-12-13T10:50:00+08:00,9d18d9d,pytest.pm_related_passed,231,pytest -q test_pm_*、test_readme_coverage、test_brief
+2026-12-13T11:14:14+08:00,e96d303,pytest.full_passed,584,pytest -q 全套（持 heavy.lock；LEGION_MERMAID_CLI 指回主目錄）
+2026-12-13T11:05:00+08:00,e96d303,code_review.must_fix,0,code-reviewer 複查 f85173e（第一次必修 2 已修）

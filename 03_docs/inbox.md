@@ -76,7 +76,7 @@
 | A24 | 事實帳第一步（D21）：`python -m legion.facts` 從 inbox.md 的 git 歷史建出只追加事實（assert／revise／move／retract，記 commit 時間；成立時間一律標未知），`asof` 投影回表格 | ✅ 2026-12-02 | 29 個版本逐版還原 29/29、3 個日期抽查相同；6 項測試 | `02_data/verify_20261202.md`、`02_data/facts_spike_20261202.json` |
 | A25 | 事實帳第二步（D21，David「做第二步」）：`facts` 表只追加（trigger 擋改刪）、`legion facts --sync`、晨報每天追加；只讀 main；文件庫「時光回放」滑桿 | ✅ 2026-12-02 | 頁面 30 版逐格比對 0 不符、375px 無橫向捲動；並行 init 加鎖後 0/60；artifact 內 replaceState 未驗證（2026-12-12 後續：已於 2026-12-03 在 claude.ai 實測生效，見 `02_data/verify_20261203.md` 第 5 節） | `02_data/verify_20261202.md` 第 8 節 |
 | A26 | 事實帳延伸（D22）：task_events 只追加 trigger（擋 UPDATE／DELETE／TRUNCATE，套用正式庫）、inbox「決策預期對照」節（E-Dn） | ✅ 2026-12-12 | 全套 pytest 通過；正式庫 task_events 套用前後 232 筆不變且改刪被擋；`legion facts` 逐版還原全數相同；`legion docs --check` 通過；時光回放新節換表 0 | `02_data/verify_20261212.md`「追加：A26」；49bf99b、87f255d、e6d2e63 |
-| A27 | PM agent 第一階段：`legion pm`（log、snapshot、rank、resources、lock、guard、metrics、report）＋只追加 `pm_events`＋晨報 pm 區塊＋技能草稿；建議分支 `claude/pm-phase1` | ⏳ | `03_docs/spec_pm_agent.md` 驗收標準全數通過；快照、排序、防寫錯專案檢查與真實試跑要等主控 session 建好 `03_docs/portfolio.md`，其餘先做 | — |
+| A27 | PM agent 第一階段：`legion pm`（log、snapshot、rank、resources、lock、guard、metrics、report）＋只追加 `pm_events`＋晨報 pm 區塊＋技能草稿；建議分支 `claude/pm-phase1` | ✅ | `03_docs/spec_pm_agent.md` 驗收標準全數通過；快照、排序、防寫錯專案檢查與真實試跑要等主控 session 建好 `03_docs/portfolio.md`，其餘先做 | 2026-12-13 claude/pm-phase1 e96d303：全套 584 passed、code-reviewer 必修 0、正式庫只追加驗證、真實唯讀試跑通過（`02_data/verify_20261213.md`）；待主控同意合併 |
 
 ## inbox_hold 分流建議（給 D7）
 
