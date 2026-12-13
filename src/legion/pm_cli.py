@@ -241,11 +241,13 @@ def _lock(args: argparse.Namespace, s: Settings) -> int:
             kind, d = "lock_acquire", detail  # 本來就沒人持鎖：當一般取鎖記
         try:
             asyncio.run(log(kind, d))
-        except (psycopg.Error, OSError) as e:
-            # 入帳失敗就不持鎖：刪掉剛建立的鎖檔，避免留下沒人記得要釋放的鎖
+        except BaseException as e:
+            # 入帳失敗（含欄位檢查 PMError、schema 名稱 ValueError、中斷）就不持鎖：先刪掉剛建立的鎖檔
             pm.lock_release(path, args.owner)
             print(f"pm：鎖已建立但入帳失敗，已刪除鎖檔：{type(e).__name__}：{e}", file=sys.stderr)
-            return 1
+            if isinstance(e, (psycopg.Error, OSError)):
+                return 1
+            raise
         _print({"acquired": True, "kind": kind, "status": pm.lock_status(path)})
         return 0
     ok, msg = pm.lock_release(path, args.owner)

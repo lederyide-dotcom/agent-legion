@@ -64,6 +64,8 @@ def test_pm_events_append_only_and_checks(env: Env) -> None:
                 await _raises(st, ins, ("r/1", "round_start", None, None), psycopg.errors.CheckViolation),
                 await _raises(st, ins, ("r1", "close", None, "A1"), psycopg.errors.CheckViolation),  # 無斜線
                 await _raises(st, ins, ("r1", "close", "owui", "legion/A1"), psycopg.errors.CheckViolation),
+                await _raises(st, ins, ("r1", "close", None, "legion/A1"), psycopg.errors.CheckViolation),  # 缺 project
+                await _raises(st, ins, ("r1\n", "round_start", None, None), psycopg.errors.CheckViolation),
             ]
             lock_ok = not await _raises(st, ins, (None, "lock_acquire", None, None))
             await st.init_schema()  # 冪等
@@ -73,7 +75,7 @@ def test_pm_events_append_only_and_checks(env: Env) -> None:
 
     r = asyncio.run(go())
     assert r["blocked"] == [True, True, True]
-    assert r["checks"] == [True] * 6
+    assert r["checks"] == [True] * 8
     assert r["lock_ok"] is True and r["n"] == 2
 
 

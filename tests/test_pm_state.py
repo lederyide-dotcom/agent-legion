@@ -112,9 +112,10 @@ def test_parse_portfolio_sections_items_and_defaults(repos: tuple[Path, Path]) -
 
 def test_parse_real_portfolio_if_present() -> None:
     """主 checkout 的 portfolio.md 要能被解析（格式由主控 session 維護；不存在就略過）。"""
-    real = Path(r"D:\202611_agent-legion\03_docs\portfolio.md")
-    if not real.is_file():
-        pytest.skip("本機沒有 portfolio.md")
+    env = os.environ.get("LEGION_PORTFOLIO")
+    real = Path(env) if env else None
+    if real is None or not real.is_file():
+        pytest.skip("未設定 LEGION_PORTFOLIO 或檔案不存在")
     pf = pm.parse_portfolio(real.read_text(encoding="utf-8"))
     assert {"legion", "owui", "airq"} <= {p.code for p in pf.projects}
     assert all(i.id.split("/")[0] in {p.code for p in pf.projects} for i in pf.items)
@@ -127,6 +128,7 @@ HEAD = "| 編號 | 內容 | 狀態 | 期限 | 等誰 | 投入 | 效益 | 依據 
     ("## legion\n- 名稱：x\n", "repo 絕對路徑"),
     ("## legion\n- repo：relative/path\n", "repo 絕對路徑"),
     ("# 沒有專案節\n### 說明\n", "找不到專案節"),
+    ("## Legion\n- repo：D:\\x\n", "不是「## <小寫英數代號>」"),
     ("## legion\n- repo：D:\\x\n\n| 編號 | 內容 |\n|---|---|\n| A1 | x |\n", "待辦表欄位"),
     ("## legion\n- repo：D:\\x\n\n" + HEAD + "| A1 | x | ⏳ | — | AI | S | H | x |\n| A1 | y | ⏳ | — | AI | S | H | x |\n",
      "重複"),
@@ -345,6 +347,30 @@ def test_cli_lock_db_down_leaves_no_lock(tmp_path: Path, monkeypatch: pytest.Mon
     assert main(["pm", "lock", "release", "--owner", "a"]) == 0
     assert not lock.exists()
     assert "入帳失敗" in capsys.readouterr().err
+
+
+def test_cli_lock_invalid_round_leaves_no_lock(env: Env, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """取鎖後入帳前的欄位檢查失敗（審查必修 1）：exit 2 且鎖檔不留下。"""
+    lock = tmp_path / "heavy.lock"
+    monkeypatch.setenv("LEGION_HEAVY_LOCK", str(lock))
+    assert main(["--schema", env.schema, "pm", "lock", "acquire", "--owner", "a", "--round", "bad:round"]) == 2
+    assert not lock.exists()
+
+
+@pytest.mark.parametrize("data", [
+    json.dumps({"owner": "x", "ttl_min": None}).encode("utf-8"),
+    json.dumps({"owner": "x", "ttl_min": "60"}).encode("utf-8"),
+    b"\xef\xbb\xbf" + json.dumps({"owner": "x", "ttl_min": 5}).encode("utf-8"),  # PowerShell 5.1 帶 BOM
+    b"\xff\xfe" + json.dumps({"owner": "x", "ttl_min": 5}).encode("utf-16-le"),     # Out-File 預設 UTF-16
+    b"[1, 2]",
+])
+def test_lock_status_tolerates_foreign_lock_files(tmp_path: Path, data: bytes) -> None:
+    lock = tmp_path / "heavy.lock"
+    lock.write_bytes(data)
+    st = pm.lock_status(lock)
+    assert st["held"] is True and isinstance(st["ttl_min"], (int, float)) and isinstance(st["stale"], bool)
+    if isinstance(st["content"], dict):
+        assert st["content"]["owner"] == "x"
 
 
 # ───────── 防寫錯 repo ─────────

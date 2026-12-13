@@ -145,6 +145,16 @@ CREATE TABLE IF NOT EXISTS pm_events (
     CHECK (item_id IS NULL OR (item_id ~ '^[A-Za-z0-9_-]+/.+$' AND project = split_part(item_id, '/', 1)))
 );
 CREATE INDEX IF NOT EXISTS pm_events_round ON pm_events(round_id, id);
+-- 補強（2026-12-13 審查必修）：上面那條遇到 project 為 NULL 會視為通過；已建好的表 CREATE IF NOT EXISTS 不會更新，
+-- 所以另加具名約束、只在不存在時加（冪等，不必每次重驗全表）
+DO $$
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'pm_events_item_project_not_null'
+                   AND conrelid = 'pm_events'::regclass) THEN
+        ALTER TABLE pm_events ADD CONSTRAINT pm_events_item_project_not_null
+            CHECK (item_id IS NULL OR project IS NOT NULL);
+    END IF;
+END $$;
 CREATE OR REPLACE FUNCTION pm_events_append_only() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
     RAISE EXCEPTION 'pm_events 只追加：不允許 %（更正請追加新事件）', TG_OP;

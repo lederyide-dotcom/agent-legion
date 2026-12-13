@@ -38,8 +38,8 @@ KINDS = ("round_start", "round_end", "snapshot", "rank", "resources", "lock_acqu
 LOCK_KINDS = ("lock_acquire", "lock_release", "lock_steal")
 AUTO_KINDS = ("snapshot", "rank", "resources", "guard")  # 由各子命令 --round 自動寫入
 USAGE_FIELDS = ("tokens", "duration_s", "cost_usd")
-ROUND_RE = re.compile(r"^[A-Za-z0-9_-]+$")
-ITEM_RE = re.compile(r"^([A-Za-z0-9_-]+)/(.+)$")
+ROUND_RE = re.compile(r"\A[A-Za-z0-9_-]+\Z")  # \Z：不接受尾端換行（DB 的 ~ 也不接受）
+ITEM_RE = re.compile(r"\A([A-Za-z0-9_-]+)/(.+)\Z", re.S)
 DEFAULT_TTL_MIN = 90
 RESERVED_CODE = "pm"  # 跨專案或 PM 自己的請示（例：pm/P-1）
 
@@ -270,7 +270,7 @@ def parse_portfolio(text: str) -> Portfolio:
         if m:
             sections.append((m.group(1), []))
         elif re.match(r"^#+\s", line):
-            sections.append(("", []))  # 其他標題（說明節）：結束前一個專案節，本節不算專案
+            sections.append(("", [line.strip()]))  # 其他標題（說明節）：結束前一個專案節；第一行留標題供報錯
         elif sections:
             sections[-1][1].append(line)
     projects: list[Project] = []
@@ -278,6 +278,8 @@ def parse_portfolio(text: str) -> Portfolio:
     gaps: list[str] = []
     for code, lines in sections:
         if not code:
+            if any(re.match(r"^- repo：", ln.strip()) for ln in lines):
+                raise PMError(f"portfolio.md 有「- repo：」但所在標題不是「## <小寫英數代號>」：{lines[0]}（整個專案會被略過）")
             continue
         fields: dict[str, str] = {}
         table: list[list[str]] = []
@@ -622,19 +624,29 @@ def lock_path() -> Path:
     return Path(v)
 
 
+def _decode_lock(data: bytes) -> str:
+    """別的代理可能用 PowerShell 5.1 寫（UTF-16 或帶 BOM 的 UTF-8）。"""
+    text = data.decode("utf-16", errors="replace") if data.startswith((b"\xff\xfe", b"\xfe\xff")) \
+        else data.decode("utf-8-sig", errors="replace")
+    return text.replace("\r\n", "\n")  # 與 read_text 的換行處理一致
+
+
 def lock_status(path: Path) -> dict[str, Any]:
     try:
-        raw = path.read_text(encoding="utf-8")
+        data = path.read_bytes()
         mtime = path.stat().st_mtime
     except FileNotFoundError:
         return {"held": False, "path": str(path)}
+    raw = _decode_lock(data)
     try:
         content: Any = json.loads(raw)
         if not isinstance(content, dict):
             raise ValueError
     except ValueError:
         content = raw  # 別的代理手寫的內容：一樣視為有人持鎖
-    ttl = content.get("ttl_min", DEFAULT_TTL_MIN) if isinstance(content, dict) else DEFAULT_TTL_MIN
+    ttl_raw = content.get("ttl_min", DEFAULT_TTL_MIN) if isinstance(content, dict) else DEFAULT_TTL_MIN
+    ttl = ttl_raw if isinstance(ttl_raw, (int, float)) and not isinstance(ttl_raw, bool) and ttl_raw > 0 \
+        else DEFAULT_TTL_MIN  # 別人手寫的 null／字串／負數：用預設，不讓晨報或 status 失敗
     acquired = _parse_iso(content.get("acquired_at")) if isinstance(content, dict) else None
     age = ((now_tpe() - acquired).total_seconds() if acquired else time.time() - mtime) / 60
     return {"held": True, "path": str(path), "content": content, "age_min": round(age, 1),
@@ -710,7 +722,7 @@ def guard_compare(before: dict[str, Any], after: dict[str, Any], expect: dict[st
             continue
         row = {"project": code, "changed": diff, "before": b, "after": a}
         changed.append(row)
-        ok = code in expect and a.get("branch") == expect[code] and b.get("branch") in (expect[code], a.get("branch"))
+        ok = code in expect and a.get("branch") == expect[code]
         (expected if ok else unexpected).append(code)
     return {"changed": changed, "expected": expected, "unexpected": unexpected}
 

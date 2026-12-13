@@ -434,20 +434,20 @@ src/legion/      runner.py（狀態機）、agents.py（Claude CLI／Mock、角�
 tests/           pytest 驗收（需 DB）
 scripts/         start.bat、compose_name.ps1、wait_db.ps1、register_schedule.ps1、verify_artifacts.py、smoke_claude.ps1、
                  check_text_files.py（改檔檢查：換行與語法）、session_usage.py（對話各模型 token 統計）、
-                 verify_timeline_page.py＋.js（時光回放頁在瀏覽器逐版比對）
+                 verify_timeline_page.py＋.js（時光回放頁在瀏覽器逐版比對）、verify_pm_events_prod.py（正式庫 pm_events 只追加檢查，交易內驗證後撤回）
 .githooks/       pre-commit（提交前檢查）
 .claude/         settings.json（專案層級 Claude Code hook：改檔當下檢查）
 .gitattributes、.git-blame-ignore-revs   換行規則（LF）、blame 略過只改格式的 commit
 sandbox_repo/    給 agent 練習用的玩具專案
 tools/mermaid/   Mermaid 轉圖工具（npm）
 vault/           Obsidian vault 骨架；任務紀錄在執行時產生，不進版控
-02_data/         驗收證據、metrics、花費帳本、安裝清冊、bench/（評測基準每次的結果）
+02_data/         驗收證據、metrics、花費帳本、安裝清冊、bench/（評測基準每次的結果）、pm/（PM 與 portfolio 格式落差紀錄）
 03_docs/         spec.md（v0.4）、spec_v0.5.md、progress.md（進度與事故紀錄）、inbox.md（任務收件匣）、
                  inbox_page.html（收件匣互動頁，已停用）、vault_page.html（手機文件庫）、sharing_and_citation.md（分享與引用規範）、
                  public_release_license.md（公開版授權方案）、spec_clarify.md、spec_phone_idea.md、
                  phone_idea_page.html（手機想法投遞頁）、spec_scout.md、
                  portfolio.md（跨專案總表，PM agent 只讀）、design_pm_agent.md、spec_pm_agent.md（PM agent 設計與第一階段 spec）、
-                 skills/（frontier-proposal-tw、dev-orchestrator-tw 的 repo 版本，上傳 claude.ai 後才生效）
+                 skills/（frontier-proposal-tw、dev-orchestrator-tw、pm-manager-tw 的 repo 版本，上傳 claude.ai 後才生效）
 LICENSE、NOTICE、CITATION.cff   授權、作者與出處標示、引用格式
 reports/         研究報告
 ```
