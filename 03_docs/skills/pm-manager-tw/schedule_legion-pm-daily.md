@@ -42,12 +42,23 @@ $env:LEGION_HEAVY_LOCK = 'C:\Users\User\AppData\Local\Temp\claude\s\618788463740
 - 核對：子代理回報的主要結果要自己重跑，不能只看回報。
 - 如果沒有適合派的 AI 項目，或資源不足，就只做讀狀態、排序與請示，照樣寫 round_end 和 report。
 
+### 2.5 外部排程健康檢查（唯讀，每輪都跑）
+（2026-12-20 David 同意加入；檢查腳本放在排程資料夾 `C:\Users\User\.claude\scheduled-tasks\legion-pm-daily\check_airq_dispatch.ps1`，repo 內同目錄 `check_airq_dispatch.ps1` 是同內容的版本紀錄。）
+- 空品國家測站備援觸發 airq-moenv-dispatch（Windows 工作排程，每 20 分鐘叫 GitHub 跑 moenv-data.yml）：
+```
+powershell -NoProfile -ExecutionPolicy Bypass -File C:\Users\User\.claude\scheduled-tasks\legion-pm-daily\check_airq_dispatch.ps1
+```
+- 結束碼 0、第一行 `OK ...`：報告裡寫一行摘要即可。
+- 結束碼 1、第一行 `ALERT ...`：把整段輸出原文放進報告的「需要注意」，並列進「你要做的事」，推薦選項是「交給 airq 對話窗查原因」。電腦夜間關機或睡眠造成的「最後紀錄過舊」也照列，但註明可能原因。
+- 只讀：不要打開 `C:\Users\User\.airq\gh_dispatch_token.xml`，不要改、停用或重建這個排程，也不要手動觸發 workflow。
+
 ### 3. 收尾
-- 用 ToolSearch 載入 PushNotification（`select:PushNotification`），以 status=proactive 推播一行（200 字內）：本輪派了幾項、完成幾項、有幾項等 David 決定（列最急的一項）。
+- 用 ToolSearch 載入 PushNotification（`select:PushNotification`），以 status=proactive 推播一行（200 字內）：本輪派了幾項、完成幾項、有幾項等 David 決定（列最急的一項）；2.5 若是 ALERT，推播要提到。
 - 最終回覆列出：
   - 輪次編號
   - 報告檔路徑（`vault\AI\reports\pm-*.md`）
   - 派工與核對結果
+  - 外部排程健康檢查結果（airq-moenv-dispatch 那一行摘要）
   - 「你要做的事」清單：每項附推薦選項
   - guard 是否有非預期變更
   - 鎖是否已全部釋放
