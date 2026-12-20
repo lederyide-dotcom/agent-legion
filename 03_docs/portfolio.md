@@ -29,9 +29,9 @@
 | 編號 | 內容 | 狀態 | 期限 | 等誰 | 投入 | 效益 | 依據 |
 |---|---|---|---|---|---|---|---|
 | L1 | A27 PM agent 第一階段實作（legion pm 子命令、pm_events、指標、晨報接上） | 🔄 | — | AI | L | H | `03_docs/spec_pm_agent.md`；PM session 在 claude/pm-phase1 實作中（inbox A27 待該分支合併後更新） |
-| L2 | D23：第一階段驗收後建立每天 08:30 PM 排程 | ⏳ | — | AI | S | M | David 2026-12-13 主控對話選項窗選 A；紀錄在 claude/pm-phase1 的 inbox D23／E-D23（待合併進 main） |
+| L2 | D23：第一階段驗收後建立每天 08:30 PM 排程 | ✅ | — | AI | S | M | David 2026-12-13 主控對話選項窗選 A；紀錄在 claude/pm-phase1 的 inbox D23／E-D23（待合併進 main）（2026-12-20 後續：排程 legion-pm-daily 已建立；12/14、12/15 沒有留下輪次，12/16 起每天約 08:43 執行，報告 vault/AI/reports/pm-2026-12-16-* 至 pm-2026-12-20-*） |
 | L3 | D24：第一階段驗收後上傳 pm-manager-tw 帳號技能 | ⏳ | — | David | S | M | 同上 D24／E-D24（David 選 A，上傳由 David 在 claude.ai 做） |
-| L4 | D25：額度用完停擺時，恢復後第一份報告第一行標出缺口並補報 | ⏳ | — | AI | S | M | 同上 D25／E-D25（David 選 B，不另加通知） |
+| L4 | D25：額度用完停擺時，恢復後第一份報告第一行標出缺口並補報 | ✅ | — | AI | S | M | 同上 D25／E-D25（David 選 B，不另加通知）（2026-12-20 後續：已寫進排程提示，每份報告第一行標示距上一輪時間與缺口，12/16 報告第一行實際標出 12/14、12/15 停擺約 70 小時並補報期間變化） |
 | L5 | 跨代理重工作鎖從 session 暫存區搬到持久位置，改 JSON 內容並設 `LEGION_HEAVY_LOCK`，與 `legion pm lock` 統一成一套 | ⏳ | — | AI | S | M | 設計稿第 12 節第 1 點、spec_pm_agent 第 6 點 |
 | L6 | 正式 DB 有 2 個來源不明的 test_ schema（test_d936ce757e、test_7186fe9a05），查來源；刪除要問 David | ⏳ | — | AI | S | L | `02_data/verify_20261212.md` A26 段落 |
 | L7 | legion/T-0023 要不要 merge（晨報自 12/01 起列著） | ⏳ | — | David | S | L | `02_data/verify_20261212.md` 第 1 節（排程核對）待 merge 列 |

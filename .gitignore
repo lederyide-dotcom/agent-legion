@@ -24,3 +24,5 @@ research_notes/
 
 # Claude Code 個人設定（專案共用的 hook 在 .claude/settings.json）
 .claude/settings.local.json
+# PowerShell 模組分析快取（某程序的 LOCALAPPDATA 指到 repo 時產生）
+/Microsoft/
