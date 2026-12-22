@@ -319,7 +319,7 @@ allowed_paths:         # 選填：只能改這些路徑（相對 repo 根目錄�
 | 手機互動頁的想法、答案與找 repo 同步（排程用；不花 Claude 額度，找 repo 用 GitHub API） | `legion phone-sync --in <資料夾：db_list 的 <集合>.jsonl> --out <輸出資料夾> [--no-scout]` |
 | 一句話丟想法（寫進 vault/INBOX；不花額度） | `legion idea "想法" [--repo 路徑] [--kind readonly]` |
 | 回答需求釐清 | `legion clarify <任務編號> --defaults` 或 `legion clarify <任務編號> 1=B 2=A` |
-| 產品開發經理（跨專案進度；不呼叫模型、不花額度；設計見 `03_docs/design_pm_agent.md`） | `legion pm snapshot`（portfolio＋各 repo 唯讀 git＋DB）、`legion pm rank`（期限 → 等人 → 投入少效益大）、`legion pm resources`（GPU／RAM／CPU／磁碟）、`legion pm lock acquire\|release\|status`（共用重工作鎖，`LEGION_HEAVY_LOCK`）、`legion pm guard --record\|--check`（其他 repo 有沒有被動到；非預期變更回傳 1）、`legion pm log <kind>`（入帳；欄位不合回傳 2）、`legion pm metrics --week 2026-W50 [--append-metrics]`、`legion pm report --round <輪次>`（寫到 `vault/AI/reports/pm-*.md`，手機文件庫會帶上）。snapshot／rank／resources／guard 加 `--round` 會自動入帳 |
+| 產品開發經理（跨專案進度；不呼叫模型、不花額度；設計見 `03_docs/design_pm_agent.md`） | `legion pm snapshot`（portfolio＋各 repo 唯讀 git＋DB）、`legion pm reconcile`（總表對帳：唯讀列出未完成但已有 commit／合併分支證據的待辦）、`legion pm rank`（期限 → 等人 → 投入少效益大）、`legion pm resources`（GPU／RAM／CPU／磁碟）、`legion pm lock acquire\|release\|status`（共用重工作鎖，`LEGION_HEAVY_LOCK`）、`legion pm guard --record\|--check`（其他 repo 有沒有被動到；非預期變更回傳 1）、`legion pm log <kind>`（入帳；欄位不合回傳 2）、`legion pm metrics --week 2026-W50 [--append-metrics]`、`legion pm report --round <輪次>`（寫到 `vault/AI/reports/pm-*.md`，手機文件庫會帶上）。snapshot／rank／resources／guard 加 `--round` 會自動入帳 |
 | 看狀態 | `legion status` |
 | 看版本、作者與原始出處 | `legion --version` |
 | 定時自動跑（每 10 分鐘） | `powershell -ExecutionPolicy Bypass -File scripts\register_schedule.ps1`（加 `-Unregister` 移除） |

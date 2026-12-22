@@ -56,6 +56,8 @@ def add_parser(sub: Any) -> None:
     mt.add_argument("--append-metrics", action="store_true", help="追加到 02_data/metrics.csv")
     rp = ps.add_parser("report", help="把該輪事件整理成 vault/AI/reports/pm-*.md")
     rp.add_argument("--round", dest="round_id", required=True)
+    rc = ps.add_parser("reconcile", help="總表對帳：列出未完成但 git 已有完成跡象的待辦（唯讀，不改總表、不連 DB）")
+    rc.add_argument("--out", help="輸出另存到這個檔案（UTF-8）")
 
 
 def _print(obj: Any, out: str | None = None) -> None:
@@ -111,6 +113,10 @@ def _run(args: argparse.Namespace, s: Settings) -> int:
             return 0
 
         return asyncio.run(_with(s, do_log))
+
+    if c == "reconcile":
+        _print(pm.reconcile(pm.load_portfolio()), args.out)
+        return 0
 
     if c == "snapshot":
         pf = pm.load_portfolio()

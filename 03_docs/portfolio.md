@@ -1,6 +1,6 @@
 # 專案總表（portfolio）
 
-> 作者 DavidY-tw（AI 維護）｜第一階段由主控 session 維護，PM agent 只讀（`03_docs/design_pm_agent.md` 2.2、2.3）
+> 作者 DavidY-tw（AI 維護）｜第一階段由主控 session 維護，PM agent 只讀（`03_docs/design_pm_agent.md` 2.2、2.3）；2026-12-22 起 PM 每輪對帳時可改待辦的狀態欄並在依據欄追加後續說明（排程提示 2.6）
 
 ### 格式約定（PM 解析依此，改格式要同步改解析器）
 - 只有符合 `^## [a-z0-9-]+$` 的標題才是專案節；其他標題（如本節）用 `###` 以上或 `#`。

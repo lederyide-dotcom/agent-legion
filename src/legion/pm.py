@@ -416,6 +416,84 @@ def project_signals(repo: Path, default_branch: str | None = None) -> dict[str, 
     return out
 
 
+# ───────────────────────────── 總表狀態對帳（唯讀） ─────────────────────────────
+
+BRANCH_RE = re.compile(r"(?<![\w/])((?:claude|feat|fix|legion)/[A-Za-z0-9._-]+)")
+
+
+def _is_ancestor(repo: Path, rev: str, base: str) -> bool:
+    """rev 已在本機 base 或 origin/base（PR 在 GitHub 合併、本機 main 還沒更新時看後者）。"""
+    for b in (base, f"refs/remotes/origin/{base}"):
+        try:
+            git(repo, "merge-base", "--is-ancestor", rev, b)
+            return True
+        except RuntimeError:
+            continue
+    return False
+
+
+def _first_parent(repo: Path, base: str) -> set[str]:
+    """預設分支（本機與 origin）的第一親代鏈。分支末端在這條鏈上 = 從沒分岔出去或快轉，不算「合併過的工作」。"""
+    out: set[str] = set()
+    for b in (base, f"refs/remotes/origin/{base}"):
+        try:
+            out.update(git(repo, "rev-list", "--first-parent", b).split())
+        except RuntimeError:
+            continue
+    return out
+
+
+def reconcile(pf: Portfolio) -> dict[str, Any]:
+    """找出總表上未完成、但 git 已有完成跡象的待辦，只列證據不改檔。
+
+    跡象兩種：(1) commit 標題以待辦編號開頭（例：「O3：…」；本文行不算），(2) 依據欄提到的分支以合併 commit
+    併進預設分支（分支末端不在預設分支的第一親代鏈上；剛開還沒 commit 的分支、快轉合併都不算）。
+    有跡象不代表完成（例：Q4 仍被資料源擋），由 PM 核對後才改狀態。
+    """
+    by_code = {p.code: p for p in pf.projects}
+    candidates: list[dict[str, Any]] = []
+    errors: list[str] = []
+    fp_cache: dict[str, set[str]] = {}
+    for it in pf.items:
+        if it.done:
+            continue
+        proj = by_code[it.project]
+        repo = proj.repo
+        if not (repo / ".git").exists():
+            errors.append(f"{it.id}：repo 不存在 {repo}")
+            continue
+        base = proj.default_branch or _default_branch(repo)
+        num = it.id.split("/", 1)[1]
+        evidence: list[dict[str, Any]] = []
+        # git 的 grep 只粗篩（^ 會比對本文每一行，[] 又是逐位元組比對全形字），標題由 Python 精確判斷
+        head_re = re.compile(rf"{re.escape(num)}[：:（( ]")
+        try:
+            log = git(repo, "log", "--all", "--fixed-strings", f"--grep={num}", "--format=%h%x09%cI%x09%s")
+        except RuntimeError as e:
+            errors.append(f"{it.id}：git log 失敗 {e}")
+            log = ""
+        for line in log.splitlines():
+            h, when, subj = (line.split("\t", 2) + ["", ""])[:3]
+            if not head_re.match(subj):
+                continue
+            evidence.append({"kind": "commit", "ref": h, "at": when, "subject": subj[:120],
+                             "on_default": bool(base) and _is_ancestor(repo, h, base)})
+        for br in sorted(set(BRANCH_RE.findall(it.basis))):
+            try:
+                tip = git(repo, "rev-parse", "--verify", "--quiet", f"refs/heads/{br}").strip()
+            except RuntimeError:
+                continue  # 分支不在這個 repo（可能已刪或在別處），不當證據
+            if not base or not _is_ancestor(repo, tip, base):
+                continue
+            fp = fp_cache.setdefault(str(repo), _first_parent(repo, base))
+            if tip not in fp:
+                evidence.append({"kind": "branch_merged", "ref": br, "into": base})
+        if evidence:
+            candidates.append({"item": it.id, "status": it.status, "title": it.title[:80], "evidence": evidence})
+    return {"generated_at": now_tpe().isoformat(timespec="seconds"),
+            "checked": sum(1 for it in pf.items if not it.done), "candidates": candidates, "errors": errors}
+
+
 # ───────────────────────────── 快照與排序 ─────────────────────────────
 
 def _waiting_kind(w: str) -> str:

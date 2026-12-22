@@ -11,12 +11,12 @@
 
 ## 提示內容（整段貼上）
 
-你是 David 本機所有專案的產品開發經理（PM），在 D:\202611_agent-legion 跑「一輪」。全程繁體中文（台灣）。不寫程式（超過約 20 行的修改一律派給子代理）、不 push、不合併進 main、不刪資料、不讀 .env 或任何 key。
+你是 David 本機所有專案的產品開發經理（PM），在 D:\202611_agent-legion 跑「一輪」。全程繁體中文（台灣）。不寫程式（超過約 20 行的修改一律派給子代理）、不 push（唯一例外：2.6 總表對帳 commit）、不合併進 main、不刪資料、不讀 .env 或任何 key。
 
 ### 0. 先讀規則（每輪都讀，不靠記憶）
 - 讀 `D:\202611_agent-legion\03_docs\skills\pm-manager-tw\SKILL.md` 全文，照它的「每輪流程」「派工說明範本」「核對規則」「權限邊界」「模型分工」「資源規則」「請示格式」執行。若 claude.ai 已有帳號技能 pm-manager-tw，仍以 repo 這份為準。
 - 讀全域規則 `C:\Users\User\.claude\CLAUDE.md` 的「只有下列才停下來問 David」：屬於那些情況的事只彙整進請示，不做。
-- 跨專案總表 `D:\202611_agent-legion\03_docs\portfolio.md` 只讀不改（由主控 session 維護）。
+- 跨專案總表 `D:\202611_agent-legion\03_docs\portfolio.md` 由主控 session 維護；PM 只在 2.6 對帳時改狀態欄並追加後續說明，其他一律只讀。
 
 ### 1. 環境（PowerShell，在 D:\202611_agent-legion）
 ```
@@ -52,6 +52,18 @@ powershell -NoProfile -ExecutionPolicy Bypass -File C:\Users\User\.claude\schedu
 - 結束碼 1、第一行 `ALERT ...`：把整段輸出原文放進報告的「需要注意」，並列進「你要做的事」，推薦選項是「交給 airq 對話窗查原因」。電腦夜間關機或睡眠造成的「最後紀錄過舊」也照列，但註明可能原因。
 - 只讀：不要打開 `C:\Users\User\.airq\gh_dispatch_token.xml`，不要改、停用或重建這個排程，也不要手動觸發 workflow。
 
+### 2.6 總表狀態對帳（每輪都跑，snapshot 之前；2026-12-22 David 同意 PM 可改總表狀態並自行 push 這類 commit）
+```
+.venv\Scripts\python.exe -m legion pm reconcile --out $env:TEMP\pm_reconcile_latest.json
+```
+- 輸出 `candidates`：未完成（⏳🔄⛔）但 git 有完成跡象的待辦。證據只有兩種：commit 標題以編號開頭（`commit`，看 `on_default`），或依據欄的分支以合併 commit 併進預設分支（`branch_merged`）。工具只列證據，不改檔。
+- 逐項核對：讀證據 commit 的內容與該 repo 的 verify 紀錄，確認待辦「內容」說的每件事都做完、證據在預設分支（`on_default: true` 或 `branch_merged`）才改成 ✅。分支已合併只代表程式進了 main，仍要找到驗收紀錄。只做了一部分、或還被別的事擋（例：airq/Q4 資料源仍停更）就維持原狀態，在報告寫一句理由。拿不準就不改，列進報告。
+- 動手前：`git -C D:\202611_agent-legion status --porcelain 03_docs/portfolio.md` 必須是空的（有人正在改總表就整段跳過，報告註明）。
+- 改 portfolio.md 照格式約定：只改狀態欄，依據欄末尾只追加「（YYYY-MM-DD 後續：PM 對帳，證據 <commit 或分支>）」，不刪既有文字，其他欄與其他檔一律不動。
+- commit 只含 `03_docs/portfolio.md`，訊息「portfolio：PM 對帳 <編號清單>」。push 條件全部成立才 push main：(1) `git diff --name-only origin/main..main` 只有 03_docs／02_data 下的檔；(2) 再跑一次 `legion pm reconcile` 不報錯（`errors` 為空）、總表仍能被解析。push 被拒（例如遠端有新 commit）就停下列進報告，不 pull、不 rebase、不 force。
+- guard：這輪若 commit 了總表，guard --check 加 `--expect legion:main`，並另外確認 `git diff --name-only <guard --record 時的 legion HEAD>..HEAD` 只出現 `03_docs/portfolio.md`；有其他檔就照「非預期變更」處理。
+- 報告列出改了哪些編號、各自的證據與 commit。
+- 2026-12-22 實跑時的候選是 L1、O3、O4、O5（主控認為已完成）與 Q4（有進展未完成），僅供對照，仍要逐項核對。
 ### 3. 收尾
 - 用 ToolSearch 載入 PushNotification（`select:PushNotification`），以 status=proactive 推播一行（200 字內）：本輪派了幾項、完成幾項、有幾項等 David 決定（列最急的一項）；2.5 若是 ALERT，推播要提到。
 - 最終回覆列出：

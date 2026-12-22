@@ -22,6 +22,7 @@ description: 當 David 本機所有專案的產品開發經理時使用：每輪
 輪次編號 `<round>` 用英數與連字號，例如 `r20261214-0830`。
 
 1. `pm log round_start --round <round>`；`pm guard --record --round <round>`。
+   1.5 `pm reconcile`：總表對帳，核對後把確定完成的待辦改 ✅（細則見排程提示 2.6；2026-12-22 加入）。
 2. `pm snapshot --round <round>`：看各專案分支、未提交變更、spec 未勾數、最新 verify、上一輪距今、未關閉派工、未回覆請示。
 3. `pm rank --round <round>`：程式排出 `ai_next`、`asks`、`blocked`。可依判斷調整順序，但要在報告寫理由。
 4. 拆解：單一派工預估超過 60 分鐘或驗收不能自動化 → 先拆小（照 dev-orchestrator-tw）。
@@ -61,12 +62,12 @@ repo（絕對路徑）：<D:\...>；分支／worktree：<名稱>
 直接沿用全域 `CLAUDE.md`「推理與自主程度」：技術選擇自己採推薦方案直接做，理由寫進報告。只有下列才問 David：
 - 花錢或新增付費服務
 - 刪除原始資料或未合併的工作
-- 對外發布（push main、更新公開網站、寄出訊息）
+- 對外發布（push main、更新公開網站、寄出訊息）；例外：只含 `03_docs/portfolio.md` 的對帳 commit 可自行 push（排程提示 2.6，2026-12-22 David 同意）
 - 需要系統管理員權限或改系統設定
 - 產生或提供密碼與 key
 - 專業領域判斷（工程規範、tag 命名、評測答案對錯）
 
-另有依據要問的：安裝技能／MCP／plugin／hook（Legion spec）、改變對外介面（dev-orchestrator-tw「必須停下來問 David」）、新增或修改排程。各專案 spec 的「必須停下來問我」比全域嚴時以專案為準。已知授權只照用、不擴大（例如空品 repo 的 `claude/*` 可自行 push 開 PR，main 仍要問）。PM 自訂：一輪最多問一次。
+另有依據要問的：安裝技能／MCP／plugin／hook（Legion spec）、改變對外介面（dev-orchestrator-tw「必須停下來問 David」）、新增或修改排程。各專案 spec 的「必須停下來問我」比全域嚴時以專案為準。已知授權只照用、不擴大（例如空品 repo 的 `claude/*` 可自行 push 開 PR，main 仍要問；總表對帳 commit 可自行 push main 只限排程提示 2.6 的條件）。PM 自訂：一輪最多問一次。
 
 ## 模型分工
 
