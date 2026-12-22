@@ -485,7 +485,10 @@ def reconcile(pf: Portfolio) -> dict[str, Any]:
                 continue  # 分支不在這個 repo（可能已刪或在別處），不當證據
             if not base or not _is_ancestor(repo, tip, base):
                 continue
-            fp = fp_cache.setdefault(str(repo), _first_parent(repo, base))
+            key = f"{repo}|{base}"
+            if key not in fp_cache:
+                fp_cache[key] = _first_parent(repo, base)
+            fp = fp_cache[key]
             if tip not in fp:
                 evidence.append({"kind": "branch_merged", "ref": br, "into": base})
         if evidence:

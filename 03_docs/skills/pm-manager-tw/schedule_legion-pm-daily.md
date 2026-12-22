@@ -33,7 +33,7 @@ $env:LEGION_HEAVY_LOCK = 'C:\Users\User\AppData\Local\Temp\claude\s\618788463740
 
 ### 2. 一輪
 - 輪次編號 `r<YYYYMMDD>-0830`，例如 r20261214-0830。若已存在同名 round_start，就改用 `r<YYYYMMDD>-<HHMM>`（實際時間）。
-- 依 SKILL.md 的步驟 1～9 執行：round_start、guard --record、snapshot、rank、resources、派工、核對、guard --check、請示、round_end、report。
+- 依 SKILL.md 的步驟 1～9 執行：round_start、guard --record、reconcile（2.6）、snapshot、rank、resources、派工、核對、guard --check、請示、round_end、report。
 - 補報停擺缺口（D25 選 B）：snapshot 的上一輪若距今超過 26 小時，報告第一行要寫「上次成功輪 <時間>，中間停擺約 <N> 小時」，並把缺口期間主要 repo 的新 commit 摘要列進報告。
 - 派工限制：
   - 會寫檔的子代理同時最多 3 個、合計 6 個、整輪 90 分鐘。
@@ -60,10 +60,9 @@ powershell -NoProfile -ExecutionPolicy Bypass -File C:\Users\User\.claude\schedu
 - 逐項核對：讀證據 commit 的內容與該 repo 的 verify 紀錄，確認待辦「內容」說的每件事都做完、證據在預設分支（`on_default: true` 或 `branch_merged`）才改成 ✅。分支已合併只代表程式進了 main，仍要找到驗收紀錄。只做了一部分、或還被別的事擋（例：airq/Q4 資料源仍停更）就維持原狀態，在報告寫一句理由。拿不準就不改，列進報告。
 - 動手前：`git -C D:\202611_agent-legion status --porcelain 03_docs/portfolio.md` 必須是空的（有人正在改總表就整段跳過，報告註明）。
 - 改 portfolio.md 照格式約定：只改狀態欄，依據欄末尾只追加「（YYYY-MM-DD 後續：PM 對帳，證據 <commit 或分支>）」，不刪既有文字，其他欄與其他檔一律不動。
-- commit 只含 `03_docs/portfolio.md`，訊息「portfolio：PM 對帳 <編號清單>」。push 條件全部成立才 push main：(1) `git diff --name-only origin/main..main` 只有 03_docs／02_data 下的檔；(2) 再跑一次 `legion pm reconcile` 不報錯（`errors` 為空）、總表仍能被解析。push 被拒（例如遠端有新 commit）就停下列進報告，不 pull、不 rebase、不 force。
+- commit 只含 `03_docs/portfolio.md`，訊息「portfolio：PM 對帳 <編號清單>」。push 條件全部成立才 push main：(1) `git log --oneline origin/main..main` 只有本輪這一個對帳 commit（主控還有沒推的 commit 就不推，列進報告）；(2) 測試全綠：設好 `LEGION_PORTFOLIO` 後跑 `.venv\Scripts\python.exe -m pytest tests\test_pm_state.py tests\test_pm_reconcile.py -q`；(3) 再跑一次 `legion pm reconcile` 的 `errors` 為空。push 被拒（例如遠端有新 commit）就停下列進報告，不 pull、不 rebase、不 force。
 - guard：這輪若 commit 了總表，guard --check 加 `--expect legion:main`，並另外確認 `git diff --name-only <guard --record 時的 legion HEAD>..HEAD` 只出現 `03_docs/portfolio.md`；有其他檔就照「非預期變更」處理。
 - 報告列出改了哪些編號、各自的證據與 commit。
-- 2026-12-22 實跑時的候選是 L1、O3、O4、O5（主控認為已完成）與 Q4（有進展未完成），僅供對照，仍要逐項核對。
 ### 3. 收尾
 - 用 ToolSearch 載入 PushNotification（`select:PushNotification`），以 status=proactive 推播一行（200 字內）：本輪派了幾項、完成幾項、有幾項等 David 決定（列最急的一項）；2.5 若是 ALERT，推播要提到。
 - 最終回覆列出：
