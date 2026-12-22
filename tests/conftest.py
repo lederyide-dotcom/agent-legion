@@ -2,17 +2,21 @@
 from __future__ import annotations
 
 import asyncio
+import re
 import sys
 import uuid
-from collections.abc import Coroutine, Iterator
+from collections.abc import Coroutine, Iterable, Iterator
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, TypeVar
 
+import psycopg
 import pytest
 import yaml
+from psycopg import sql
 
 from legion.agents import MockAgent
-from legion.config import Settings
+from legion.config import Settings, _default_dsn
 from legion.db import Store
 from legion.demo import make_demo_repo
 from legion.installs import RecordingInstaller
@@ -32,10 +36,52 @@ def run(coro: Coroutine[Any, Any, T]) -> T:
     return asyncio.run(coro)
 
 
+# 測試 schema 名稱帶建立時間（UTC 到分鐘）：測試被強制中斷時 fixture 的清理不會執行，
+# 下次跑測試開始時依名稱裡的時間清掉超過 STALE_AFTER 的殘留（不碰其他格式，也不碰還在跑的測試）
+# 可帶小寫字尾（例如 test_task_events_append_only 的 `<schema>_drop`）
+TEST_SCHEMA_RE = re.compile(r"test_(\d{12})_[0-9a-f]{6}(?:_[a-z]+)?")
+STALE_AFTER = timedelta(days=1)
+
+
+def new_test_schema(now: datetime | None = None) -> str:
+    now = now or datetime.now(timezone.utc)
+    return f"test_{now:%Y%m%d%H%M}_{uuid.uuid4().hex[:6]}"
+
+
+def stale_test_schemas(names: Iterable[str], now: datetime) -> list[str]:
+    stale: list[str] = []
+    for name in names:
+        m = TEST_SCHEMA_RE.fullmatch(name)
+        if not m:
+            continue
+        try:
+            made = datetime.strptime(m.group(1), "%Y%m%d%H%M").replace(tzinfo=timezone.utc)
+        except ValueError:
+            continue  # 格式對但日期不存在：不是本程式產生的，不碰
+        if now - made > STALE_AFTER:
+            stale.append(name)
+    return sorted(stale)
+
+
+def pytest_sessionstart(session: pytest.Session) -> None:
+    # 清理只是順手整理：任何失敗都只警告，不擋住測試
+    try:
+        with psycopg.connect(_default_dsn(), autocommit=True, connect_timeout=5) as conn:
+            conn.execute("SET lock_timeout = '5s'")
+            rows = conn.execute(r"SELECT nspname FROM pg_namespace WHERE nspname LIKE 'test\_%'").fetchall()
+            for name in stale_test_schemas((r[0] for r in rows), datetime.now(timezone.utc)):
+                try:
+                    conn.execute(sql.SQL("DROP SCHEMA IF EXISTS {} CASCADE").format(sql.Identifier(name)))
+                except psycopg.Error as exc:
+                    sys.stderr.write(f"conftest：刪除殘留測試 schema {name} 失敗，略過（{exc}）\n")
+    except psycopg.Error as exc:
+        sys.stderr.write(f"conftest：無法清理殘留測試 schema，略過（{exc}）\n")
+
+
 class Env:
     def __init__(self, tmp: Path) -> None:
         self.tmp = tmp
-        self.schema = f"test_{uuid.uuid4().hex[:10]}"
+        self.schema = new_test_schema()
         self.settings = Settings(
             schema_name=self.schema, vault=tmp / "vault", data_dir=tmp / "data", output_dir=tmp / "out",
             worktrees_dir=tmp / "wt", render_mermaid=False, task_budget_usd=2.0, daily_budget_usd=1000.0,

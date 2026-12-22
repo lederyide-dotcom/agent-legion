@@ -154,7 +154,7 @@ $env:LEGION_BROWSER = "C:\Program Files\Google\Chrome\Application\chrome.exe"
 | 變數 | 預設 | 說明 |
 |---|---|---|
 | `LEGION_DB_USER`、`LEGION_DB_PASSWORD`、`LEGION_DB_NAME`、`LEGION_DB_PORT` | `legion`／`legion_local_only`／`legion`／`55432` | 本機開發用 DB，docker-compose 也讀同一組 |
-| `LEGION_SCHEMA` | `legion` | 正式資料的 schema；demo 用 `demo`，測試用隨機 schema |
+| `LEGION_SCHEMA` | `legion` | 正式資料的 schema；demo 用 `demo`，測試用 `test_<UTC 年月日時分>_<6 碼>` |
 | `LEGION_VAULT`、`LEGION_DATA_DIR`、`LEGION_OUTPUT_DIR`、`LEGION_WORKTREES` | `./vault`、`./02_data`、`./01_output`、`./.worktrees` | 目錄位置 |
 | `LEGION_BACKEND` | `claude` | agent backend（`mock` 為零成本模擬） |
 | `LEGION_MODEL` | 不設定 | 設定後**所有角色**統一用這個模型、不升級（等同 `tick --model`）；平常不設定，改用下方的角色表 |
@@ -386,7 +386,7 @@ AI 只在 `.worktrees/<任務編號>/` 的獨立副本裡改檔，**原 repo 不
 .venv\Scripts\python.exe -m legion bench
 ```
 
-pytest 需要 DB 已啟動（`start.bat` 或 `docker compose up -d db`）。
+pytest 需要 DB 已啟動（`start.bat` 或 `docker compose up -d db`）。每個測試用自己的 schema，結束時刪除；測試被強制中斷時會留下殘留，下次跑 pytest 開始時自動刪掉名稱格式為 `test_<UTC 年月日時分>_<6 碼>`（可帶小寫字尾）且超過 1 天的 schema。`legion`、`bench`、`demo` 與其他名稱一律不碰；清理失敗只警告，不擋測試。
 
 `legion bench` 是評測基準：9 道固定題目（一次就過、驗收失敗重試、規格退回、交付審查退回、刪檔判高風險、範圍外檔案、同一錯誤請示軍師、想法模糊先提問、後續想法暫存），在獨立的 schema、vault、worktree 裡用 mock 跑，約 25 秒、不花額度。每題都有預期結局，任何一題不符就代表閉環的控制邏輯被改壞了（例如拿掉「刪檔判高風險」規則，`high-risk` 那題會失敗）。結果存到 `02_data/bench/`、追加到 `metrics.csv`，儀表 KPI 卡會畫出最近幾次的趨勢。
 

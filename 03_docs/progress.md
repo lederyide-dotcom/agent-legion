@@ -176,7 +176,7 @@
 - inbox 新節「決策預期對照」：E-D2～E-D21（12 事後補記、8 當時未記）＋E-D22（決定當下記下）。**之後每個 D 決策要在同一個 commit 追加 E-Dn**；只追加在各表末尾，避免其他列被記成搬移（本次 D22 先插錯位置使 D16 會被記一筆 move，已在 commit 前修正）
 - 驗證：全套 468 passed、facts 34/34、docs --check、時光回放新節換表 0（詳見 verify_20261212「追加：A26」）
 - 文件庫：vault.json 只在 D:\legion_design_tmp 產檔驗證、未發布、未 mark-published；由每小時排程發布
-- 待確認：正式庫有 2 個殘留測試 schema（test_d936ce757e、test_7186fe9a05），來源不明、未刪
+- 待確認：正式庫有 2 個殘留測試 schema（test_d936ce757e、test_7186fe9a05），來源不明、未刪（2026-12-22 後續：已查明是測試中斷殘留，David 同意後刪除，並加自動清理；見 verify_20261222 #12–#16、portfolio L6）
 - 審查：code-reviewer 對 09fcdc0 必修 1（/next 證據）→ 60fb2f0 修正（inbox 規則段註明 /next 略過該節；實際 /next 技能執行未驗證）；複查必修 0。README 啟動段已補 task_events 只追加
 
 ## 2026-12-13：產品開發經理 agent 設計（side session，分支 claude/pm-agent-design-f23b5b）
