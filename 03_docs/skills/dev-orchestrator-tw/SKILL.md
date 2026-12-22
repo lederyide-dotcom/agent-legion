@@ -52,7 +52,7 @@ description: "當開發總指揮時使用：由 Claude Code 桌面主對話（Wi
 
 ## 3. 並行與資源規則
 - 主機多專案共用（RTX 4060 8GB、RAM 32GB）：開跑重工作（模型、容器、建置、全套測試、評測、瀏覽器測試）前，先查 `nvidia-smi`、可用 RAM、CPU、磁碟，數字寫進 verify
-- **重工作一次一個，跨專案共用一把鎖**：鎖檔路徑寫在派工單的「鎖檔路徑」欄（之後改由環境變數 `LEGION_HEAVY_LOCK` 提供，見 portfolio L5）。規則與 `legion pm lock`（spec_pm_agent 第 6 點）一致：
+- **重工作一次一個，跨專案共用一把鎖**：鎖檔路徑由使用者環境變數 `LEGION_HEAVY_LOCK` 提供（2026-12-22 起為 `D:\_agent_shared\locks\heavy.lock`，持久位置），派工單的「鎖檔路徑」欄照抄這個值。規則與 `legion pm lock`（spec_pm_agent 第 6 點）一致：
   - 鎖檔不存在才取鎖，內容寫 JSON：`{"owner","project","task","acquired_at","ttl_min"}`；跑完由**同一個 owner** 立刻刪除
   - 鎖存在就先做輕工作（讀碼、寫文件、寫測試），之後再查
   - **不刪、不接手別人的鎖**；超過 ttl 視為可能殘留時，停下回報主控，由主控確認持有者已結束後處理

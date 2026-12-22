@@ -187,7 +187,7 @@ repo（絕對路徑）：<D:\...>；分支／worktree：<名稱>
 
 ### 6.2 共用鎖 `heavy.lock`
 
-- 路徑：`C:\Users\User\AppData\Local\Temp\claude\s\618788463740\scratchpad\heavy.lock`（目前各專案代理共用的位置）。
+- 路徑：`C:\Users\User\AppData\Local\Temp\claude\s\618788463740\scratchpad\heavy.lock`（目前各專案代理共用的位置）。（2026-12-22 後續：已搬到 `D:\_agent_shared\locks\heavy.lock`，並設為使用者環境變數 `LEGION_HEAVY_LOCK`；見第 12 節第 1 點、portfolio L5）
 - 目前用法（12/12 起）：重工作前建檔、跑完刪檔；內容格式沒有統一。
 - PM 的工具 `legion pm lock`（路徑一律由環境變數 `LEGION_HEAVY_LOCK` 提供，程式內**不寫預設值**、未設定就報錯：repo 有公開規劃，本機暫存路徑不進版控；PM 技能在自己呼叫時設定這個變數，並在派工說明裡把路徑交給子代理）：
   - 取鎖用「不存在才建立」的原子操作（`O_CREAT|O_EXCL`），內容寫 JSON：`owner`、`project`、`task`、`pid`、`acquired_at`、`ttl_min`（預設 90）。
@@ -287,7 +287,7 @@ repo（絕對路徑）：<D:\...>；分支／worktree：<名稱>
 
 ## 12. 給主控 session 的備註（不屬 David 決定，屬跨代理約定）
 
-1. **heavy.lock 位置**：目前在 `...\scratchpad\heavy.lock`（某 session 的暫存資料夾），重開機或清理會消失＝鎖被意外釋放。建議統一搬到持久位置（例如 `D:\_agent_shared\locks\heavy.lock`），並統一內容為 JSON（owner、project、task、pid、acquired_at、ttl_min）。PM 的實作只從環境變數 `LEGION_HEAVY_LOCK` 讀路徑（程式內無預設），搬家時只改環境變數。
+1. **heavy.lock 位置**：目前在 `...\scratchpad\heavy.lock`（某 session 的暫存資料夾），重開機或清理會消失＝鎖被意外釋放。建議統一搬到持久位置（例如 `D:\_agent_shared\locks\heavy.lock`），並統一內容為 JSON（owner、project、task、pid、acquired_at、ttl_min）。PM 的實作只從環境變數 `LEGION_HEAVY_LOCK` 讀路徑（程式內無預設），搬家時只改環境變數。（2026-12-22 後續：已完成，見 portfolio L5）
 2. **在 worktree 裡試跑的路徑**：Legion 的 vault 與資料夾以程式所在根目錄為準（`config.py`）。在 worktree 實作時，真實試跑要設 `LEGION_PORTFOLIO`、`LEGION_VAULT` 指向主 checkout `D:\202611_agent-legion`，否則讀不到 portfolio、輪次報告也不會被每小時發布帶上手機。
 3. **portfolio.md 欄位**：見 2.3；若能在總表加上「期限、等誰、預估投入、效益、不可碰的分支」，PM 排序就不必猜。
 4. **dev-orchestrator-tw**：PM 技能會引用它的「派工單」「隔離測試環境」「必須停下來問」三節（以節名引用，不依節號）；若更新時改了節名，請在 progress 留一句。

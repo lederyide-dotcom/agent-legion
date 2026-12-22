@@ -18,7 +18,7 @@ description: 當 David 本機所有專案的產品開發經理時使用：每輪
 ## 每輪流程
 
 指令都在 `D:\202611_agent-legion` 用 `.venv\Scripts\python.exe -m legion` 執行；先設環境變數：
-`LEGION_HEAVY_LOCK`（目前約定的共用鎖檔絕對路徑，由主控 session 通知）；在 worktree 跑時另設 `LEGION_PORTFOLIO`、`LEGION_VAULT` 指回主 checkout。
+`LEGION_HEAVY_LOCK`（共用鎖檔絕對路徑；2026-12-22 起為使用者環境變數，值 `D:\_agent_shared\locks\heavy.lock`）；在 worktree 跑時另設 `LEGION_PORTFOLIO`、`LEGION_VAULT` 指回主 checkout。
 輪次編號 `<round>` 用英數與連字號，例如 `r20261214-0830`。
 
 1. `pm log round_start --round <round>`；`pm guard --record --round <round>`。

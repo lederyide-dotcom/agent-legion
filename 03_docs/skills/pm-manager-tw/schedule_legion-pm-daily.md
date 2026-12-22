@@ -24,7 +24,7 @@ cd D:\202611_agent-legion
 docker compose up -d db
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts\wait_db.ps1
 $env:LEGION_PORTFOLIO = 'D:\202611_agent-legion\03_docs\portfolio.md'
-$env:LEGION_HEAVY_LOCK = 'C:\Users\User\AppData\Local\Temp\claude\s\618788463740\scratchpad\heavy.lock'
+$env:LEGION_HEAVY_LOCK = 'D:\_agent_shared\locks\heavy.lock'
 ```
 - 一律用 `.venv\Scripts\python.exe -m legion pm ...`。不要用 `.venv\Scripts\legion.exe`，它被 Windows 應用程式控制擋下。
 - 每個指令都在同一個 PowerShell 呼叫裡先設上面兩個環境變數，因為 shell 狀態不保留。
