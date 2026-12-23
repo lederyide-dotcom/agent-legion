@@ -28,7 +28,7 @@
 
 | 編號 | 內容 | 狀態 | 期限 | 等誰 | 投入 | 效益 | 依據 |
 |---|---|---|---|---|---|---|---|
-| L1 | A27 PM agent 第一階段實作（legion pm 子命令、pm_events、指標、晨報接上） | 🔄 | — | AI | L | H | `03_docs/spec_pm_agent.md`；PM session 在 claude/pm-phase1 實作中（inbox A27 待該分支合併後更新） |
+| L1 | A27 PM agent 第一階段實作（legion pm 子命令、pm_events、指標、晨報接上） | ✅ | — | AI | L | H | `03_docs/spec_pm_agent.md`；PM session 在 claude/pm-phase1 實作中（inbox A27 待該分支合併後更新）（2026-12-23 後續：PM 對帳，證據 claude/pm-phase1 合併 commit b538c40、legion 02_data/verify_20261213.md 17 項通過） |
 | L2 | D23：第一階段驗收後建立每天 08:30 PM 排程 | ✅ | — | AI | S | M | David 2026-12-13 主控對話選項窗選 A；紀錄在 claude/pm-phase1 的 inbox D23／E-D23（待合併進 main）（2026-12-20 後續：排程 legion-pm-daily 已建立；12/14、12/15 沒有留下輪次，12/16 起每天約 08:43 執行，報告 vault/AI/reports/pm-2026-12-16-* 至 pm-2026-12-20-*） |
 | L3 | D24：第一階段驗收後上傳 pm-manager-tw 帳號技能 | ⏳ | — | David | S | M | 同上 D24／E-D24（David 選 A，上傳由 David 在 claude.ai 做） |
 | L4 | D25：額度用完停擺時，恢復後第一份報告第一行標出缺口並補報 | ✅ | — | AI | S | M | 同上 D25／E-D25（David 選 B，不另加通知）（2026-12-20 後續：已寫進排程提示，每份報告第一行標示距上一輪時間與缺口，12/16 報告第一行實際標出 12/14、12/15 停擺約 70 小時並補報期間變化） |
@@ -56,7 +56,7 @@
 | O2 | 在 UI 建評測專用 key，設成使用者環境變數 OWUI_API_KEY | ✅ | — | David | — | — | spec 例外（2026-12-13，e92924b）（2026-12-13 後續：David 已設定；主控以 `GET /api/models` 驗證 200，未顯示 key） |
 | O3 | 建知識庫「案場-SYN01」、跑合成 baseline 與 bge-m3 對照，各連跑 2 次 | 🔄 | — | AI | M | H | 被 O2 擋（2026-12-13 後續：O2 完成，已派子代理） |
 | O4 | 用 SYN01 乾淨版與注入版在 open-webui 容器內呼叫已安裝 Tool，與 pytest 期望比對 | 🔄 | — | AI | M | M | 2026-12-13 已派子代理；spec #32 要求的「透過 API 呼叫」另需 O2 |
-| O5 | 建知識庫腳本改成先上傳再建庫（避免留空知識庫） | 🔄 | — | AI | S | M | owui verify_20261212 審查未處理項；2026-12-13 已派子代理 |
+| O5 | 建知識庫腳本改成先上傳再建庫（避免留空知識庫） | ✅ | — | AI | S | M | owui verify_20261212 審查未處理項；2026-12-13 已派子代理（2026-12-23 後續：PM 對帳，證據 ea1bf5f（在 origin/main）、owui 02_data/verify_20261213.md O5 離線 9 項通過，O3 實建庫時照新流程執行） |
 | O6 | 審 37 題合成評測 `D:\local-ai-agent\_review\syn01_eval_review_37.md` | ⏳ | — | David | M | M | 評測答案對錯屬專業判斷 |
 | O7 | 審 11 題公開語料 triage `D:\local-ai-agent\_review\eval_review_triage_11.md` | ⏳ | — | David | M | M | owui `03_docs/progress.md`「卡在 David」第 1 項 |
 | O8 | 決定是否採用 bge-m3、tag 命名規則 | ⏳ | — | David | S | M | owui progress.md「卡在 David」第 3 項 |
